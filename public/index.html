@@ -361,10 +361,10 @@ html,body{background:#10090c!important;background-image:none!important;backgroun
 <section class="card"><h2>01 · Choose your sport</h2>
 <input type="search" id="q" placeholder="Search sports…" aria-label="Search sports">
 <p class="ref" style="margin:0 0 10px">Browse all 110+ sports below, or use the search box to filter.</p><div class="chips list" id="sports" role="group" aria-label="Sport"></div>
-<div id="pick" class="hide">
-<h2 style="margin-top:18px">What do you want to analyze?</h2>
-<input type="text" id="focus" placeholder="e.g. my follow-through, or leave blank for an overall check">
-<p class="ref" style="margin-bottom:6px"><b>Suggestions – tap one:</b></p>
+<div id="pick">
+<h2 style="margin-top:18px;font-size:11px;letter-spacing:1px;color:#ad9fa8">ANALYSIS FOCUS · REQUIRED</h2>
+<input type="text" id="focus" required aria-required="true" placeholder="Choose a suggestion or enter your technique">
+<p class="ref" id="suggestion-label" style="margin-bottom:6px">Select a sport to see technique suggestions.</p>
 <div class="chips" id="sugg"></div>
 <p class="ref" id="ref"></p></div></section>
 
@@ -451,7 +451,7 @@ var BP="Marching Band,Dance,Ballet,Breakdancing,Gymnastics,Cheerleading,Acrobati
 function refFor(s){var k=Object.keys(REF).filter(function(k){return k.toLowerCase().indexOf(s.toLowerCase())===0})[0];return k?REF[k]:null}
 var authUser=null,authReady=false,quotaRemaining=null,quotaRetryAt=null,analysisRunning=false;
 function limitMessage(){return "User limit reached. Try again at "+new Date(quotaRetryAt).toLocaleString()+"."}
-function upd(){var b=$("go");if(quotaRetryAt&&Date.now()>=new Date(quotaRetryAt).getTime()){quotaRetryAt=null;quotaRemaining=null;if(authReady)refreshQuota()}b.disabled=analysisRunning||!(file&&sport)||!authReady||!!quotaRetryAt;b.textContent=quotaRetryAt?limitMessage():!authReady?"Loading account…":!sport?"Pick a sport first":!file?"Add a clip first":"Start analysis";updateAccountPanel()}
+function upd(){var b=$("go");if(quotaRetryAt&&Date.now()>=new Date(quotaRetryAt).getTime()){quotaRetryAt=null;quotaRemaining=null;if(authReady)refreshQuota()}b.disabled=analysisRunning||!(file&&sport&&$("focus").value.trim())||!authReady||!!quotaRetryAt;b.textContent=quotaRetryAt?limitMessage():!authReady?"Loading account…":!sport?"Pick a sport first":!$("focus").value.trim()?"Enter an analysis focus first":!file?"Add a clip first":"Start analysis";updateAccountPanel()}
 function updateAccountPanel(){if(!$('account-status'))return;
 $('account-toggle').textContent=authUser?(authUser.email?authUser.email.split('@')[0]:(authUser.displayName||'Signed In')):'Sign In';
 $('account-status').textContent=!authReady?'Loading account…':authUser?'Signed in as '+(authUser.email||'Google user'):'Guest user — sign in with Google or continue analyzing as a guest.';
@@ -472,10 +472,10 @@ async function refreshQuota(){try{var data=await apiTask({task:"status"});quotaR
 function lst(){var q=$("q").value.trim().toLowerCase();sp.textContent="";var m=SP.filter(function(x){return x.n.toLowerCase().indexOf(q)>-1}),ex=false;
 m.forEach(function(x){if(x.n.toLowerCase()===q)ex=true;var b=document.createElement("button");b.className="chip";b.textContent=x.n;b.setAttribute("aria-pressed",x.n===sport);b.onclick=function(){choose(x.n,x.s)};sp.appendChild(b)});
 if(q&&!ex){var c=document.createElement("button");c.className="chip s";var nm=$("q").value.trim();c.textContent="Use “"+nm+"” as my sport";c.onclick=function(){choose(nm,GEN)};sp.appendChild(c)}}
-function choose(n,s){sport=n;$("pick").classList.remove("hide");$("focus").value="";lst();var g=$("sugg");g.textContent="";s.forEach(function(t){var b=document.createElement("button");b.className="chip s";b.textContent=t;b.onclick=function(){$("focus").value=t};g.appendChild(b)});
+function choose(n,s){sport=n;$("suggestion-label").textContent="Suggestions – tap one:";$("focus").value="";lst();var g=$("sugg");g.textContent="";s.forEach(function(t){var b=document.createElement("button");b.className="chip s";b.textContent=t;b.onclick=function(){$("focus").value=t;upd()};g.appendChild(b)});
 var r=$("ref"),ex=SP.filter(function(x){return x.n===n})[0];r.textContent="";var b=document.createElement("b");b.textContent="Pro mechanics we compare against:";r.appendChild(b);r.appendChild(document.createTextNode(" AthleScan AI first identifies the specific action in your clip"+(ex?" (for "+n+", that could be "+ex.s.slice(0,3).join(", ")+")":"")+". It then compares your body position, timing and sequencing to how pros perform that exact action, not just the sport in general."));
-$("pick").scrollIntoView({behavior:"smooth",block:"nearest"});upd()}
-$("q").oninput=lst;lst();upd();
+upd()}
+$("focus").oninput=upd;$("q").oninput=lst;lst();upd();
 $("file").onchange=function(e){file=e.target.files[0];if(!file)return;var v=$("vid");v.src=URL.createObjectURL(file);v.classList.remove("hide");$("rm").classList.remove("hide");upd();
 v.onloadedmetadata=function(){var d=v.duration||0;if(!d)return;var a=$("t0"),b=$("t1");a.max=b.max=d;a.value=0;b.value=Math.min(d,30);window.T0=0;window.T1=+b.value;lab();$("trim").classList.remove("hide")}};
 function lab(){$("t0v").textContent=(+$("t0").value).toFixed(1)+"s";$("t1v").textContent=(+$("t1").value).toFixed(1)+"s"}
@@ -560,6 +560,7 @@ function merge(a,b,per){
     fixes:all};
 }
 $("go").onclick=async function(){
+if(!$("focus").value.trim()){upd();$("focus").focus();return;}
 if(analysisRunning)return;
 analysisRunning=true;upd();$("out").classList.add("hide");$("busy").classList.remove("hide");$("msg").textContent="Grabbing key frames…";$("pb").style.width="5%";
 var reservationId=null;
