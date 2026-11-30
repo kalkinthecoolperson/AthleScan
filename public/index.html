@@ -352,8 +352,16 @@ html,body{background:#10090c!important;background-image:none!important;backgroun
  .workspace{align-items:stretch!important}
  .workspace>section.card{display:flex;flex-direction:column;min-width:0;min-height:0}
  .workspace>section.card:nth-child(2)>.drop{flex:1 0 auto}
- .workspace>section.card:nth-child(2)>#go{margin-bottom:0!important}
 }
+
+/* Separate the primary action from the analysis status panel. */
+#v-analyze #busy{margin-top:24px!important;margin-bottom:24px!important;padding:24px!important}
+#v-analyze #go{display:block!important;width:100%!important;max-width:none!important;box-sizing:border-box;margin:24px 0 0!important;min-height:50px;border-radius:7px!important;color:#fff!important;transition:background .18s ease,border-color .18s ease}
+#v-analyze #go:hover:not(:disabled){background:#b83b59!important;border-color:#b83b59!important;transform:none;filter:none}
+#v-analyze #go:disabled{background:#39232d!important;border-color:#51313e!important;color:#c5aeb8!important;opacity:1}
+#v-analyze #go[aria-busy=true]{background:#702238!important;border-color:#982c46!important;color:#fff!important;cursor:wait}
+#v-analyze #go:focus-visible{outline:2px solid #e66a85;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#v-analyze #go{transition:none}}
 </style>
 </head>
 <body>
@@ -387,7 +395,8 @@ html,body{background:#10090c!important;background-image:none!important;backgroun
 <p class="ref" style="margin:4px 0 0">The AI only looks at frames from inside this range, so aim it at the movement.</p></div>
 <h2 style="margin:16px 0 0">Notes:</h2>
 <textarea id="notes" placeholder="Optional. e.g. I’m left-handed, I lose power at the end, focus on my footwork"></textarea>
-<button class="btn" id="go" disabled>Start analysis</button></section></div>
+</section></div>
+<button class="btn" id="go" disabled>Start analysis</button>
 
 <section class="card hide" id="busy"><div class="status" id="msg">Starting…</div><div class="bar"><i id="pb"></i></div></section>
 <section id="out" class="hide"></section>
@@ -459,7 +468,7 @@ var BP="Marching Band,Dance,Ballet,Breakdancing,Gymnastics,Cheerleading,Acrobati
 function refFor(s){var k=Object.keys(REF).filter(function(k){return k.toLowerCase().indexOf(s.toLowerCase())===0})[0];return k?REF[k]:null}
 var authUser=null,authReady=false,quotaRemaining=null,quotaRetryAt=null,analysisRunning=false;
 function limitMessage(){return "User limit reached. Try again at "+new Date(quotaRetryAt).toLocaleString()+"."}
-function upd(){var b=$("go");if(quotaRetryAt&&Date.now()>=new Date(quotaRetryAt).getTime()){quotaRetryAt=null;quotaRemaining=null;if(authReady)refreshQuota()}b.disabled=analysisRunning||!(file&&sport&&$("focus").value.trim())||!authReady||!!quotaRetryAt;b.textContent=quotaRetryAt?limitMessage():!authReady?"Loading account…":!sport?"Pick a sport first":!$("focus").value.trim()?"Enter an analysis focus first":!file?"Add a clip first":"Start analysis";updateAccountPanel()}
+function upd(){var b=$("go");if(quotaRetryAt&&Date.now()>=new Date(quotaRetryAt).getTime()){quotaRetryAt=null;quotaRemaining=null;if(authReady)refreshQuota()}b.disabled=analysisRunning||!(file&&sport&&$("focus").value.trim())||!authReady||!!quotaRetryAt;b.setAttribute("aria-busy",String(analysisRunning));b.textContent=analysisRunning?"Analyzing…":quotaRetryAt?limitMessage():!authReady?"Loading account…":!sport?"Pick a sport first":!$("focus").value.trim()?"Enter an analysis focus first":!file?"Add a clip first":"Start analysis";updateAccountPanel()}
 function updateAccountPanel(){if(!$('account-status'))return;
 $('account-toggle').textContent=authUser?(authUser.email?authUser.email.split('@')[0]:(authUser.displayName||'Signed In')):'Sign In';
 $('account-status').textContent=!authReady?'Loading account…':authUser?'Signed in as '+(authUser.email||'Google user'):'Guest user — sign in with Google or continue analyzing as a guest.';
