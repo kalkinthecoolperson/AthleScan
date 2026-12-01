@@ -687,8 +687,8 @@ var rating=0, starButtons=[];
 function paintStars(){starButtons.forEach(function(btn,i){btn.classList.toggle("selected",i<rating);btn.setAttribute("aria-pressed",String(i<rating))})}
 for(var n=1;n<=5;n++){(function(value){var star=el("button","feedback-star","★");star.type="button";star.setAttribute("aria-label",value+" star"+(value===1?"":"s"));star.onclick=function(){rating=rating===value?0:value;paintStars()};starButtons.push(star);stars.appendChild(star)})(n)}
 feedback.appendChild(stars);
-var ratingText=el("p","ref","0 / 5 stars (click a selected star again for 0)");feedback.appendChild(ratingText);
-var originalPaint=paintStars;paintStars=function(){originalPaint();ratingText.textContent=rating+" / 5 stars (click a selected star again for 0)"};
+var ratingText=el("p","ref","0 / 5 stars");feedback.appendChild(ratingText);
+var originalPaint=paintStars;paintStars=function(){originalPaint();ratingText.textContent=rating+" / 5 stars"};
 var submit=el("button","btn","Submit feedback");submit.type="button";
 var feedbackStatus=el("p","feedback-status");feedbackStatus.setAttribute("role","status");
 submit.onclick=async function(){submit.disabled=true;submit.textContent="Submitting…";feedbackStatus.textContent="";
