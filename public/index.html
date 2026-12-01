@@ -428,15 +428,22 @@ html,body{background:#10090c!important;background-image:none!important;backgroun
 </div>
 
 <div id="v-how" class="v hide">
-<section class="about"><div class="in"><h2 class="start">What is AthleScan AI?</h2>
-<p style="margin:0 0 10px">AthleScan AI is an AI-powered technique analysis tool that helps young athletes understand and refine their movement mechanics. Athletes upload a short video, choose their sport, and name the skill they want to improve. The system then extracts key frames and evaluates body position, balance, timing, and sequencing against established elite-level technique standards.</p>
-<p style="margin:0">Each analysis produces a prioritized report: an overall form score, current strengths, and the highest-impact corrections, each marked on the relevant frame with a clear coaching cue and a practice drill. AthleScan AI is designed as an accessible complement to coaching, not a replacement. Its feedback is based on still frames, so major technique changes should be reviewed with a coach.</p></div></section>
+<style>
+#v-how .about-title,#v-how .steps>p.start{color:#fff!important;font-size:21px!important;font-weight:750;letter-spacing:-.035em;text-transform:none!important;margin:0 0 16px}
+#v-how .steps>.card:last-child{grid-column:1/-1}
+</style>
+<p class="start about-title">What is AthleScan AI?</p>
+<section class="about"><div class="in">
+<p style="margin:0 0 10px">AthleScan AI is a free, AI-powered sports technique analysis platform designed to help athletes understand, refine, and improve their performance across 110+ sports.</p>
+<p style="margin:0 0 10px">Through AI-powered movement analysis and comparisons with professional technique and established biomechanics, AthleScan delivers personalized feedback, identifies strengths and areas for improvement, and highlights specific corrections directly on video frames.</p>
+<p style="margin:0">Designed for athletes of all skill levels, AthleScan aims to make technique analysis more accessible, promote efficient training, and support continuous athletic development.</p></div></section>
 <div class="steps">
 <p class="start">How It Works</p>
-<section class="card"><h2>1 · Choose your sport and focus</h2><p style="margin:0">Search for your sport and tap it, then pick a suggestion or type what you want analyzed, like your follow-through or footwork. Leave it blank for an overall check.</p></section>
-<section class="card"><h2>2 · Add your clip</h2><p style="margin:0">Upload or record a 5–30 second clip of one clean performance, then use the Start and End sliders to trim it to the key moment. Add any notes you want AthleScan to know.</p></section>
-<section class="card"><h2>3 · Analysis</h2><p style="margin:0">AthleScan pulls key frames from your clip, identifies the specific action you are doing, and compares your body position, timing and sequencing to how pros perform that exact action.</p></section>
-<section class="card"><h2>4 · Get your fixes</h2><p style="margin:0">You get a form score, your strengths, and your top fixes, each marked on the frame with a cue to try and a drill. Then build a 5-day practice plan.</p></section>
+<section class="card"><h2>1 · Select a sport and technique</h2><p style="margin:0">Athletes select a sport and specify the required analysis focus using a sport-specific suggestion or a custom technique.</p></section>
+<section class="card"><h2>2 · Upload a video</h2><p style="margin:0">A 5–30 second clip is uploaded or recorded and can be trimmed to the key movement. Optional notes provide additional context.</p></section>
+<section class="card"><h2>3 · AI movement analysis</h2><p style="margin:0">AthleScan extracts key frames organized into movement sequences and uses visible body landmarks, when available, to help evaluate mechanics. The AI identifies the action and compares observable technique with established sport-specific principles.</p></section>
+<section class="card"><h2>4 · Personalized technique feedback</h2><p style="margin:0">The analysis provides an estimated form score, movement breakdown, strengths and prioritized corrections. Where reliable visual evidence allows, circles highlight the relevant regions on video frames, accompanied by coaching cues and drills.</p></section>
+<section class="card"><h2>5 · Practice and track progress</h2><p style="margin:0">A personalized five-day practice plan can be generated from the corrections. The dashboard allows athletes to review saved feedback and track technique scores over time. AI feedback complements coaching rather than replacing it.</p></section>
 </div>
 <button class="btn" onclick="tab('analyze')">Start analyzing</button></div>
 
