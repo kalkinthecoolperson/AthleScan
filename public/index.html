@@ -15,395 +15,203 @@
 <title>AthleScan AI</title>
 <meta name="description" content="AthleScan AI is an AI-powered sports technique analysis platform that helps young athletes understand, evaluate, and improve their movement mechanics across more than 110 sports.">
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,600..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#070607;--card:#141012;--ink:#f4eeee;--mute:#a79a9b;--line:#6b1b25;--acc:#e63946;--acc-ink:#fff;--warn:#ff7a45;--mid:#f0a500;--bad:#ff4d6d;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-
-
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:radial-gradient(900px 520px at 90% -8%,rgba(230,57,70,.16),transparent 62%),radial-gradient(700px 480px at -10% 105%,rgba(230,57,70,.08),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:none;margin:0;padding:0 clamp(16px,4vw,48px) 48px}
-h1{font-size:26px;margin:22px 0 4px;letter-spacing:-.02em}h2{font-size:15px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
-p.sub{margin:0 0 18px;color:var(--mute)}.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;width:100vw;margin:0 0 18px calc(50% - 50vw);background:linear-gradient(180deg,rgba(230,57,70,.42),rgba(230,57,70,.14) 60%,rgba(230,57,70,0))}.gal::-webkit-scrollbar{display:none}.qs{flex:0 0 100%;scroll-snap-align:start;padding:28px clamp(20px,6vw,64px);text-align:center;min-height:160px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}.qs p{margin:0;font-size:clamp(19px,4.2vw,28px);font-weight:700;font-style:italic;line-height:1.35;max-width:760px}.qs span{color:#ffa3ab;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:13px}.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}.tabs::-webkit-scrollbar{display:none}.tabs button{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;font-weight:600;padding:10px;min-height:44px;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent}.tabs button.on{color:var(--ink);border-color:var(--acc)}.rg{display:block;margin-top:10px;font-size:14px;color:var(--mute)}.rg b{color:var(--ink);float:right}.vw{position:relative}#rm{position:absolute;top:20px;right:8px;width:44px;height:44px;border:0;background:none;color:#fff;font-size:36px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.9),0 0 2px #000;line-height:1;cursor:pointer;z-index:2;display:flex;align-items:center;justify-content:center;padding:0}#rm.hide{display:none}input[type=range]{width:100%;accent-color:var(--acc);margin:6px 0 0}.about h2.start{text-transform:none;color:var(--ink);margin:0 0 14px}.start{font-size:20px;font-weight:800;font-style:italic;letter-spacing:-.01em;line-height:1.2;margin:4px 0 12px;border-left:4px solid var(--acc);padding-left:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:10px 14px;border-radius:999px;font:inherit;font-weight:600;min-height:44px;cursor:pointer}
-.chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-input[type=text]{width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit}
-textarea{width:100%;margin-top:10px;min-height:84px;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;resize:vertical}textarea:focus{outline:2px solid var(--acc);border-color:var(--acc)}.drop{display:block;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:26px 12px;cursor:pointer;font-weight:600}
-.drop small{display:block;color:var(--mute);font-weight:400;margin-top:4px}
-video{width:100%;border-radius:12px;margin-top:12px;background:#000;max-height:50vh}
-.btn{width:100%;border:0;background:var(--acc);color:var(--acc-ink);font:inherit;font-weight:700;padding:15px;border-radius:14px;min-height:50px;cursor:pointer;margin-top:12px}
-.btn:disabled{opacity:.45;cursor:not-allowed}.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+:root{color-scheme:dark;--bg:#0f1012;--card:#17181b;--raise:#1f2125;--line:#2d3035;--box:#a8334f;--ink:#ecebe8;--mute:#8f949b;--acc:#cf3f64;--acc-text:#ee6f8d;--warn:#d58b53;--mid:#d5ad63;--bad:#f06470;--r:20px;--rc:14px;--pill:999px;--halo:0 0 34px rgba(207,63,100,.17);--glow:0 0 26px rgba(207,63,100,.45);--head:"Archivo",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:0 28px 72px}
+:focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+.hide{display:none}
+h1,h2,h3,.start{font-family:var(--head);margin:0}
+h2{font-size:16px;font-weight:650;color:var(--ink);margin:0 0 14px}
+h2.lbl{font-family:inherit;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:0}
+ul{margin:6px 0 0;padding-left:20px}
+.note{font-size:13px;color:var(--mute);max-width:62ch;margin-top:20px}
 .ref{font-size:14px;color:var(--mute);margin:10px 0 0}.ref b{color:var(--ink)}
-.about{width:100vw;margin:8px 0 18px calc(50% - 50vw);background:radial-gradient(ellipse 90% 150% at 0 0,rgba(230,57,70,.2),rgba(230,57,70,.05) 55%,var(--card));border-block:1.5px solid var(--acc)}.steps{position:relative}.steps::before{content:"";position:absolute;left:calc(50% - 50vw);width:100vw;top:-18px;bottom:-30px;background:radial-gradient(ellipse 90% 75% at 0 0,rgba(230,57,70,.24),transparent 78%);pointer-events:none;z-index:-1}.about .in{max-width:none;margin:0;padding:22px clamp(16px,4vw,48px)}body{overflow-x:clip}.rv{opacity:0;transform:translateY(var(--dy,32px));transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}.rv.vis{opacity:1;transform:none}#out > .card.rv{opacity:1;transform:none}.card{box-shadow:0 8px 30px rgba(0,0,0,.35)}input:focus{outline:2px solid var(--acc);border-color:var(--acc)}.top{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);width:100vw;margin-left:calc(50% - 50vw)}.top input{margin:0;flex:1;min-width:0}.logo{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;cursor:pointer;color:var(--ink);flex:none}.logo .wm{font-weight:800;font-size:13px;letter-spacing:.28em;font-style:italic}@media(max-width:480px){.logo .wm{font-size:12px;letter-spacing:.16em}.top{gap:8px}.tabs button{padding:10px 7px;font-size:13px}}.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:10px clamp(16px,4vw,48px)}.top input{margin:0}body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}.hide{display:none}input[type=search]{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;margin-bottom:10px}.list{max-height:210px;overflow-y:auto;padding:2px}.chip.s{font-size:14px;font-weight:500;padding:8px 12px;min-height:40px;border-style:dashed}.status{text-align:center;padding:22px;color:var(--mute)}
-.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
-.score{display:flex;align-items:center;gap:14px}.score .n{font-size:44px;font-weight:800;line-height:1;color:var(--acc)}
-.fix{border-left:5px solid var(--warn);padding-left:12px;margin-top:16px}
-.fix.high{border-color:var(--bad)}.fix.low{border-color:var(--mid)}
-.fix h3{margin:0 0 4px;font-size:17px}.tag{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
-.fr{container-type:inline-size;position:relative;margin:8px 0;border-radius:10px;overflow:hidden;line-height:0}.fr img{width:100%}
-.pin{position:absolute;--pin-size:44px;width:var(--pin-size);height:var(--pin-size);margin:calc(var(--pin-size) / -2) 0 0 calc(var(--pin-size) / -2);border:3px solid var(--bad);border-radius:50%;box-shadow:0 0 0 2px #fff8;animation:p 1.4s infinite}
-@keyframes p{50%{transform:scale(1.25);opacity:.6}}
-.fix .do{background:color-mix(in srgb,var(--acc) 12%,transparent);padding:10px;border-radius:10px;margin:8px 0}
-ul{margin:6px 0 0;padding-left:20px}.note{font-size:13px;color:var(--mute);margin-top:18px}
-.strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.strip img{height:64px;border-radius:8px;flex:none}
-.account-button{margin-left:auto;background:transparent;border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:9px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}.account-panel{position:fixed;z-index:30;right:clamp(12px,4vw,48px);top:76px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(350px,calc(100vw - 24px));box-shadow:0 15px 45px #000b}.account-panel button{margin-top:10px}.account-panel p{overflow-wrap:anywhere;margin:8px 0}.account-panel .btn{padding:10px;min-height:40px}.account-panel .muted{color:var(--mute);font-size:13px}@media(max-width:480px){.account-button{font-size:12px;padding:8px}.logo .wm{font-size:10px;letter-spacing:.1em}.top{gap:5px}}
-
-/* AthleScan — refined interface, November 2026 */
-:root{--bg:#0b0d10;--card:#14171b;--ink:#f4f5f6;--mute:#9da5ae;--line:#2b3037;--acc:#e7464c;--warn:#d58b53;--mid:#d5ad63;--bad:#f06470}
-body{background:#0b0d10;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.008em}
-main{max-width:1160px;margin:0 auto;padding:0 32px 64px}
-.top{width:auto;margin:0 -32px;padding:18px 32px;gap:36px;border-bottom:1px solid #59303b;background:rgba(11,13,16,.97);backdrop-filter:blur(16px)}
-.logo .wm{font-size:15px;letter-spacing:.14em;font-style:normal;font-weight:850}
-.logo svg{width:43px;height:30px}
-.tabs{gap:18px}.tabs button{padding:9px 3px;font-size:13px;font-weight:650;letter-spacing:.01em}
-.tabs button.on{border-bottom-color:var(--acc)}
-.account-button{border:1px solid #59303b;border-radius:8px;padding:10px 15px;font-size:12px;font-weight:650}
-.account-panel{background:#191d22;border:1px solid #59303b;border-radius:12px}
-.v{max-width:960px;margin:0 auto}
-#v-analyze>h1{font-size:clamp(32px,5vw,54px);line-height:1.06;letter-spacing:-.055em;font-weight:780;margin:36px 0 12px}
-#v-analyze>p.sub{max-width:610px;font-size:15px;line-height:1.7;margin-bottom:34px;color:#aab1ba}
-.gal{width:auto;margin:26px 0 0;border:1px solid #59303b;border-radius:12px;background:#14181d;scrollbar-width:none}
-.qs{min-height:115px;padding:20px 28px;gap:8px}
-.qs p{font-size:clamp(16px,2.4vw,20px);font-style:normal;font-weight:550;line-height:1.45;max-width:690px}
-.qs span{font-size:10px;color:#e39a9e;letter-spacing:.13em}
-.start{border-left:0;padding-left:0;font-size:20px;letter-spacing:-.035em;font-weight:750;font-style:normal;margin:0 0 16px}
-.card{background:var(--card);border:1px solid #59303b;border-radius:12px;padding:24px;margin-bottom:16px;box-shadow:none}
-.card h2{font-size:12px;letter-spacing:.09em;color:#d5d8dc;font-weight:750;margin-bottom:16px}
-.chips{gap:8px}
-.chip{background:#1b1f24;border:1px solid #59303b;border-radius:8px;min-height:38px;padding:8px 12px;font-size:13px;font-weight:550}
-.chip[aria-pressed="true"]{background:#532328;border-color:#e7464c;color:#fff}
-.chip.s{font-size:12px;min-height:36px;border-style:solid}
-input[type=search],input[type=text],textarea{background:#0e1115;border:1px solid #59303b;border-radius:8px;padding:12px 14px;font-size:14px}
-input[type=search]{margin-bottom:16px}
-textarea{min-height:90px}
-.drop{background:#101419;border:1px dashed #59303b;border-radius:10px;padding:32px 20px;font-size:14px;font-weight:650}
-.drop small{font-size:12px;line-height:1.6;max-width:550px;margin:7px auto 0}
-.btn{border-radius:8px;min-height:46px;padding:12px 18px;font-size:14px;font-weight:750;margin-top:14px;transition:background .18s ease,transform .18s ease}
-.btn:hover:not(:disabled){background:#fa5a60;transform:translateY(-1px)}
-.btn.ghost:hover:not(:disabled){background:#242930}
-.note,.ref{color:#a5adb6;font-size:12px;line-height:1.7}
+.muted{color:var(--mute)}
+/* header */
+.top{position:sticky;top:0;z-index:40;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;width:100vw;margin-left:calc(50% - 50vw);padding:12px max(28px,calc(50vw - 532px));background:var(--bg);border-bottom:1px solid var(--line)}
+.logo{justify-self:start;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;font:inherit}
+.logo svg{width:38px;height:31px}
+.logo .wm{font-family:var(--head);font-size:18px;font-weight:800;letter-spacing:-.01em}
+.tabs{display:flex;gap:2px;min-width:0;padding:4px;overflow-x:auto;scrollbar-width:none;background:var(--card);border:1px solid var(--box);border-radius:var(--pill)}
+.tabs button{background:none;border:0;border-radius:var(--pill);color:var(--mute);font:inherit;font-size:15px;font-weight:550;padding:8px 18px;min-height:40px;cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:#fff;background:var(--acc);box-shadow:var(--glow)}
+.account-button{justify-self:end;background:none;border:1px solid var(--box);border-radius:var(--pill);color:var(--ink);padding:9px 14px;font:inherit;font-size:14px;font-weight:550;cursor:pointer;white-space:nowrap}
+.account-button:hover{background:var(--raise)}
+#v-analyze{position:relative}
+#v-analyze::before{content:"";position:absolute;inset:-40px 0 auto;height:440px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 50% 70% at 50% 0,rgba(207,63,100,.22),transparent 72%)}
+.account-panel{position:fixed;z-index:60;right:max(16px,calc(50vw - 532px));top:62px;width:min(280px,calc(100vw - 32px));background:var(--card);border:1px solid var(--box);border-radius:var(--r);padding:18px;box-shadow:0 12px 32px #0009}
+.account-panel p{margin:8px 0;overflow-wrap:anywhere;font-size:14px}
+.account-panel .muted{font-size:13px}
+.account-panel .btn{width:100%;min-height:40px;padding:9px;margin-top:10px}
+.quota-label{font-size:13px;color:var(--mute)}
+#quota-count{font-family:var(--head);font-size:30px;font-weight:700;color:var(--acc-text)}
+#quota-segments{display:flex;gap:4px;margin-top:6px}
+#quota-segments i{flex:1;height:5px;border-radius:5px;background:var(--line)}
+#quota-segments .filled{background:var(--acc)}
+/* views */
+.v{padding-top:40px}
+#v-analyze>h1,#v-dashboard h1{max-width:14ch;margin:0 auto;text-align:center;font-size:clamp(38px,6vw,68px);font-weight:800;line-height:1;letter-spacing:-.035em}
+p.sub{max-width:52ch;margin:18px auto 28px;text-align:center;font-size:17px;line-height:1.55;color:var(--mute)}
+.cta-row{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:0 0 56px}.cta-row .btn{margin:0}
+#v-how>.start{text-align:center}
+.start{font-size:clamp(24px,3vw,30px);font-weight:750;letter-spacing:-.02em;margin:0 0 16px}
+/* panels */
+.card{background:var(--card);border:1px solid var(--box);border-radius:var(--r);padding:26px 28px;margin-bottom:16px;box-shadow:var(--halo)}
+.workspace{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;background:var(--card);border:1px solid var(--box);border-radius:28px;overflow:hidden;box-shadow:var(--halo)}
+.workspace>.card{background:none;border:0;border-radius:0;padding:34px;margin:0;min-width:0;box-shadow:none}
+.workspace>.card+.card{border-left:1px solid var(--box)}
+/* controls */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:none;border:1px solid var(--line);border-radius:var(--pill);color:var(--ink);font:inherit;font-size:14px;font-weight:500;min-height:36px;padding:6px 12px;cursor:pointer;text-align:center}
+.chip:hover{background:var(--raise);border-color:#454a52}
+.chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 0 16px rgba(207,63,100,.4)}
+#sports.chips.list{max-height:210px;min-height:75px;overflow-y:auto;align-content:flex-start;padding:10px;background:var(--bg);border:1px solid var(--box);border-radius:16px;scrollbar-color:#454a52 var(--bg)}
+#sports .chip{flex:0 0 auto;max-width:100%;overflow-wrap:anywhere}
+input[type=search],input[type=text],textarea{width:100%;margin-top:10px;padding:11px 13px;background:var(--bg);color:var(--ink);border:1px solid var(--box);border-radius:var(--rc);font:inherit;font-size:15px}
+input[type=search]{margin:0 0 12px}
+textarea{min-height:90px;resize:vertical}
+input::placeholder,textarea::placeholder{color:#6d7279}
+input[type=text]:focus,input[type=search]:focus,textarea:focus{outline:0;border-color:var(--acc-text)}
+.drop{display:block;margin-top:10px;padding:34px 20px;text-align:center;background:var(--bg);border:1px dashed var(--box);border-radius:16px;font-weight:600;cursor:pointer}
+.drop:hover{border-color:var(--acc-text)}
+.drop small{display:block;max-width:44ch;margin:8px auto 0;font-size:13px;font-weight:400;line-height:1.55;color:var(--mute)}
+video{display:block;width:100%;max-height:50vh;margin-top:12px;background:#000;border-radius:8px}
+.vw{position:relative}
+#rm{position:absolute;top:20px;right:8px;z-index:2;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;font-size:34px;line-height:1;text-shadow:0 1px 6px #000e;cursor:pointer}
+#rm.hide{display:none}
+.rg{display:block;margin-top:12px;font-size:14px;color:var(--mute)}.rg b{color:var(--ink);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:160px;margin-top:14px;padding:11px 22px;background:var(--acc);color:#fff;border:1px solid var(--acc);border-radius:var(--pill);box-shadow:var(--glow);font:inherit;font-size:15px;font-weight:650;cursor:pointer;transition:background-color .15s,box-shadow .15s}
+.btn:hover:not(:disabled){background:#b9355a;border-color:#b9355a;box-shadow:0 0 36px rgba(207,63,100,.6)}
+.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.btn.ghost{background:none;border-color:var(--box);color:var(--ink);box-shadow:none}
+.btn.ghost:hover:not(:disabled){background:var(--raise);border-color:var(--box);box-shadow:none}
+#go{width:100%;margin-top:28px}
+#go[aria-busy=true]{cursor:wait}
+.bar{height:6px;margin-top:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.status{padding:20px;text-align:center;color:var(--mute)}
+#busy{margin:24px 0;padding:22px}
+/* results */
 #out{padding-top:12px}
-#out .score{align-items:flex-start;gap:20px}
-#out .score .n{font-size:60px;letter-spacing:-.07em}
-#out .fix{border-left-width:3px;padding:0 0 0 17px;margin:22px 0}
-#out .fix h3{font-size:15px;line-height:1.5;font-weight:650}
-.tag{font-size:10px;letter-spacing:.08em}
-.fr{max-width:720px;border-radius:8px}
-.strip{margin-top:18px}
-.strip img{height:78px;border:1px solid #59303b}
-.fix .do{background:#24282e;border-radius:8px;padding:13px}
-#v-how{padding-top:34px}
-.about{width:auto;margin:0 0 35px;border:1px solid #59303b;border-radius:12px;background:#15191e}
-.about .in{padding:30px 34px}
-.about h2.start{font-size:28px;letter-spacing:-.045em;margin-bottom:18px}
-.about p{color:#b5bcc4;font-size:14px;line-height:1.85;max-width:850px}
-.steps:before{display:none}
-.steps>p.start{margin-bottom:20px}
-.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.steps>p.start{grid-column:1/-1}
-.steps>.card{margin:0;min-height:152px;border-color:#59303b}
-.steps>.card h2{font-size:13px;color:#f1f2f3;text-transform:none;letter-spacing:-.01em}
-.steps>.card p{font-size:13px;line-height:1.75;color:#abb3bc}
-#v-how>.btn{display:block;width:100%;max-width:none;box-sizing:border-box;margin-top:26px;text-align:center}
-/* Fade-in for page sections; results stay visible even if observer misses them. */
-.rv{opacity:0;transform:translateY(var(--dy,24px));transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
-.rv.vis{opacity:1;transform:none}
-#out > .card.rv{opacity:1;transform:none}
-@media(max-width:680px){
- main{padding:0 17px 44px}
- .top{margin:0 -17px;padding:12px 17px;gap:12px}
- .logo .wm{font-size:11px;letter-spacing:.08em}
- .logo svg{width:34px}
- .tabs{gap:10px}
- .tabs button{font-size:12px;padding:8px 2px}
- .account-button{padding:8px 9px;font-size:11px}
- #v-analyze>h1{margin-top:27px}
- .gal{margin-top:18px}
- .card{padding:18px}
- .about .in{padding:22px}
- .steps{grid-template-columns:1fr}
- .steps>.card{min-height:0}
- #out .score .n{font-size:47px}
-}
-@media(prefers-reduced-motion:reduce){.btn{transition:none}}
-
-
-/* Restore the original full-width quote carousel */
-.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;width:100vw;margin:0 0 18px calc(50% - 50vw);background:linear-gradient(180deg,rgba(230,57,70,.42),rgba(230,57,70,.14) 60%,rgba(230,57,70,0))}
-.gal::-webkit-scrollbar{display:none}
-.qs{flex:0 0 100%;scroll-snap-align:start;padding:28px clamp(20px,6vw,64px);text-align:center;min-height:160px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}
-.qs p{margin:0;font-size:clamp(19px,4.2vw,28px);font-weight:700;font-style:italic;line-height:1.35;max-width:760px}
-.qs span{color:#ffa3ab;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:13px}
-@media(max-width:680px){.gal{width:100vw;margin:0 0 18px calc(50% - 50vw)}.qs{min-height:160px;padding:28px clamp(20px,6vw,64px)}.qs p{font-size:clamp(19px,4.2vw,28px)}}
-
-/* Quote carousel: centered, narrower box while preserving original styling */
-.gal{width:min(100%,800px);margin:20px auto 22px;border-radius:12px}
-@media(max-width:680px){.gal{width:100%;margin:18px auto 20px}}
-
-/* Subtle red ambient glow radiating from the top-left of the page */
-body{background:#160e12;background-attachment:fixed}
-
-/* Quotes: full-bleed across the viewport, without a surrounding box */
-.gal{width:100vw;max-width:none;margin:20px 0 22px calc(50% - 50vw);border:0;border-radius:0;box-shadow:none}
-@media(max-width:680px){.gal{width:100vw;margin:18px 0 20px calc(50% - 50vw);border:0;border-radius:0}}
-
-/* Familiar AthleScan refresh — based on the previously deployed layout. */
-:root{--bg:#160e12;--card:#191216;--ink:#f5eff0;--mute:#b7a9ad}
-body{background:#160e12!important;background-attachment:initial!important}
-.top{border-bottom:1px solid #59303b;background:#160e12}
-#v-analyze>h1{font-size:clamp(34px,5.4vw,58px);font-weight:800;letter-spacing:-.055em;margin-top:38px;margin-bottom:12px}
-#v-analyze>p.sub{font-size:15px;line-height:1.75;max-width:650px;margin-bottom:32px}
-.start{font-size:21px;letter-spacing:-.035em}
-.card{background:#1b1418;border-color:#59303b;border-radius:11px;padding:25px 27px;margin-bottom:18px}
-.card h2{font-size:12px;letter-spacing:.075em}
-.chip{background:#23191e;border-color:#59303b;border-radius:8px}
-.chip:hover{background:#302026}
-.drop{background:#1a1418;border-color:#59303b;padding:36px 22px}
-input[type=search],input[type=text],textarea{background:#130e11;border-color:#59303b}
-.btn{border-radius:8px}
-.btn:hover:not(:disabled){filter:brightness(1.08)}
-#v-how .about{background:#1b1418}
-#v-how .steps>.card{background:#1b1418}
-#out .card{background:#1b1418}
-@media(max-width:680px){
- .top{display:flex;flex-wrap:nowrap;align-items:center;gap:7px;padding:10px 14px}
- .logo{min-width:0;flex:none}
- .logo svg{width:28px;height:23px}
- .logo .wm{font-size:10px;letter-spacing:.055em}
- .tabs{flex:1;min-width:0;justify-content:center;gap:8px;overflow:visible}
- .tabs button{font-size:12px;padding:10px 5px;min-height:44px;flex:none;touch-action:manipulation;position:relative;z-index:7}
- .account-button{flex:none;margin-left:0;padding:9px 8px;font-size:11px;position:relative;z-index:7}
- .card{padding:19px}
- #v-analyze>h1{margin-top:28px;font-size:37px}
-}
-
-
-/* AthleScan red-and-black refresh: preserve full searchable sports list */
-:root{--bg:#0d090b;--card:#151013;--line:#59303b;--acc:#ed404e;--ink:#f7f1f2;--mute:#b4a3a8}
-html{background:#0d090b}
-body{background:#0d090b!important;color:var(--ink)}
-.top{background:#0d090b!important;border-bottom:1px solid #59303b}
-.card,#out .card,#v-how .steps>.card{background:#171114!important;border:1px solid #59303b!important}
-.about,#v-how .about{background:#171114!important;border:1px solid #59303b!important}
-.chip{background:#201519!important;border:1px solid #59303b!important;color:#f7f1f2}
-.chip:hover{background:#301c22}
-.chip[aria-pressed="true"]{background:#6b2330;border-color:#ed404e}
-.drop{background:#140d10!important;border:1.5px dashed #59303b!important}
-input[type=search],input[type=text],textarea{background:#100b0d!important;border:1px solid #59303b!important}
-.account-button,.account-panel{border-color:#59303b!important}
-.account-panel{background:#191115!important}
-.btn.ghost{border-color:#59303b!important}
-/* Keep the searchable sports list visible and scrollable rather than replacing it with a short set. */
-#sports.chips.list{display:flex!important;flex-wrap:wrap!important;max-height:260px;overflow-y:auto;gap:8px}
-#sports .chip{flex:0 0 auto}
-/* Keep the scrolling quotes full-bleed and unboxed. */
-.gal{width:100vw!important;max-width:none!important;margin:20px 0 22px calc(50% - 50vw)!important;border:0!important;border-radius:0!important;box-shadow:none!important}
-@media(max-width:680px){#sports.chips.list{max-height:245px}.gal{margin-top:0!important}}
-
-
-/* Make the complete sports selector obvious and permanently visible. */
-#sports.chips.list{display:flex!important;visibility:visible!important;opacity:1!important;max-height:210px!important;min-height:75px;overflow-y:auto!important;align-content:flex-start;padding:12px!important;border:1px solid #59303b;border-radius:9px;background:#120c0f;scrollbar-width:thin;scrollbar-color:#a74451 #120c0f}
-#sports .chip{display:inline-flex!important;align-items:center;justify-content:center;opacity:1!important;visibility:visible!important}
-#v-analyze>.card:first-of-type{opacity:1!important;transform:none!important}
-@media(max-width:680px){#sports.chips.list{max-height:390px!important;min-height:180px}}
-
-/* Restrained hero-only red fade; the rest of the page stays near-black. */
-html,body{background:#090709!important}
-.top{background:#090709!important}
-#v-analyze{background:linear-gradient(180deg,#270d13 0px,#1a0a0f 170px,#10090c 320px,#090709 510px,#090709 100%);background-repeat:no-repeat;background-size:100% 510px}
-#v-analyze>.gal{background:linear-gradient(180deg,rgba(120,25,38,.22),rgba(50,12,19,.07) 75%,transparent)!important}
-#v-analyze>h1{text-shadow:none}
-.card,#out .card,#v-how .steps>.card{background:#141013!important;border:1px solid #59303b!important;box-shadow:none!important}
-#sports.chips.list{background:#100b0e;border-color:#59303b}
-@media(max-width:680px){#v-analyze{background-size:100% 440px;background-image:linear-gradient(180deg,#270d13 0px,#180a0e 140px,#0e080b 290px,#090709 440px)}}
-/* Quote strip restored above the hero title, full-width and high contrast. */
-#v-analyze>.gal{display:flex!important;visibility:visible!important;opacity:1!important;min-height:172px!important;position:relative;z-index:1;width:100vw!important;max-width:none!important;margin:0 0 22px calc(50% - 50vw)!important;border:0!important;border-radius:0!important;background:linear-gradient(180deg,rgba(112,25,39,.42),rgba(58,13,23,.23) 65%,transparent)!important;overflow-x:auto!important}
-#v-analyze>.gal .qs{display:flex!important;flex:0 0 100%;min-height:172px;padding:28px 22px;opacity:1!important;visibility:visible!important;transform:none!important}
-#v-analyze>.gal .qs p{color:#f9eef0!important;font-size:clamp(19px,4vw,29px);font-style:italic;font-weight:700}
-#v-analyze>.gal .qs span{color:#f2a0a8!important}
-
-/* Centered, restrained red glow that fades smoothly into black. */
-#v-analyze{background:radial-gradient(ellipse 72% 420px at 50% 230px,rgba(105,17,31,.30) 0%,rgba(60,12,22,.16) 42%,rgba(9,7,9,0) 100%)!important;background-repeat:no-repeat!important;background-size:100% 690px!important}
-@media(max-width:680px){#v-analyze{background:radial-gradient(ellipse 100% 340px at 50% 200px,rgba(105,17,31,.27) 0%,rgba(55,12,22,.13) 48%,transparent 100%)!important;background-repeat:no-repeat!important;background-size:100% 580px!important}}
-
-/* Refined interface motion: quiet, one-time reveals, never pulsing. */
-.rv{opacity:0;transform:translate3d(0,12px,0);transition:opacity .48s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1);transition-delay:0s}
-.rv.vis{opacity:1;transform:translate3d(0,0,0)}
-#out > .card.rv{opacity:1;transform:none}
-.card,.chip,.btn,.tabs button,.account-button{transition-property:background-color,border-color,color,box-shadow,opacity,transform;transition-duration:.2s;transition-timing-function:ease-out}
-@media(prefers-reduced-motion:reduce){.rv,.rv.vis{opacity:1!important;transform:none!important;transition:none!important}.card,.chip,.btn,.tabs button,.account-button{transition:none!important}}
-
-/* Visible but restrained center-origin red-to-black ambient gradient. */
-html{background:#090709!important}
-body{background:radial-gradient(ellipse 75% 580px at 50% 350px,rgba(105,20,35,.48) 0%,rgba(63,14,25,.28) 37%,rgba(25,9,15,.12) 67%,rgba(9,7,9,0) 100%),#090709!important;background-attachment:fixed!important}
-#v-analyze{background:transparent!important}
-@media(max-width:680px){body{background:radial-gradient(ellipse 115% 490px at 50% 310px,rgba(105,20,35,.43) 0%,rgba(58,12,24,.24) 43%,rgba(9,7,9,0) 100%),#090709!important;background-attachment:scroll!important}}
-
-/* Center the ambient red glow in the middle of the full page, not near the top. */
-html{background:#090709!important}
-body{background:radial-gradient(ellipse 68% 25% at 50% 50%,rgba(105,20,35,.43) 0%,rgba(66,13,27,.23) 43%,rgba(9,7,9,0) 100%),#090709!important;background-attachment:scroll!important;background-repeat:no-repeat!important}
-#v-analyze{background:transparent!important}
-@media(max-width:680px){body{background:radial-gradient(ellipse 110% 24% at 50% 50%,rgba(105,20,35,.40) 0%,rgba(58,12,24,.21) 46%,transparent 100%),#090709!important;background-attachment:scroll!important}}
-
-/* Solid near-black background with a very dark red undertone; no page gradients. */
-html,body{background:#10090c!important;background-image:none!important;background-attachment:scroll!important}
-#v-analyze,#v-how{background:transparent!important;background-image:none!important}
-#v-analyze>.gal,.gal{background:linear-gradient(180deg,rgba(112,25,39,.42),rgba(58,13,23,.23) 65%,transparent)!important;background-image:linear-gradient(180deg,rgba(112,25,39,.42),rgba(58,13,23,.23) 65%,transparent)!important}
-.top{background:#10090c!important}
-
-/* Subtle dark burgundy interior tint for panels; preserve quote gradient. */
-.card,#out .card,#v-how .steps>.card{background:#1c1116!important}
-.about,#v-how .about{background:#1c1116!important}
-.drop{background:#190f14!important}
-#sports.chips.list{background:#170e12!important}
-.account-panel{background:#1c1116!important}
-
-/* Sports browsing panel only: neutral black interior. */
-#sports.chips.list{background:#09090b!important;scrollbar-color:#a74451 #09090b!important}
-/* Video upload area: same black interior as sports browsing panel. */
-.drop{background:#09090b!important}
-
-/* Highlight the chosen sport clearly without changing the unselected chips. */
-#sports .chip[aria-pressed="true"],#sugg .chip[aria-pressed="true"]{background:#42161f!important;border:2px solid #ff5264!important;color:#fff!important;box-shadow:0 0 0 2px rgba(255,82,100,.15),0 0 13px rgba(255,60,78,.23)!important}
-#sports .chip[aria-pressed="true"]:focus-visible{outline:2px solid #ff8c98;outline-offset:3px}
-
-/* Phone-only: compact sports browser; scrolling and all sport options remain intact. */
-@media (max-width: 600px){
-  #sports.chips.list{max-height:170px!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
-}
-.frame-thumb{display:flex;flex-direction:column;gap:4px;flex:none;color:#c6aeb4;font-size:11px;text-align:center}
-.strip .frame-thumb img{height:78px;width:auto;margin:0}
-.phase-row{padding:12px 0;border-bottom:1px solid #59303b}
-.phase-row:last-of-type{border-bottom:0}
-.phase-row p{margin:6px 0 0;font-size:14px}
-
-/* Full-bleed navigation: keep page content centered, extend header edge to edge. */
-.top{
-  width:100vw;
-  margin-left:calc(50% - 50vw);
-  margin-right:0;
-}
-/* Quote carousel: flush against navigation, with horizontal scrolling retained. */
-#v-analyze > #gal {
-  margin-top: 0 !important;
-  display: flex !important;
-  overflow-x: auto !important;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-}
-#v-analyze > #gal > .qs {
-  flex: 0 0 100%;
-  scroll-snap-align: start;
-}
-
-/* Post-analysis feedback only */
+.score{display:flex;align-items:flex-start;gap:20px}
+.score .n{font-family:var(--head);font-size:64px;font-weight:800;line-height:1;letter-spacing:-.04em;color:var(--acc-text)}
+.fix{margin:22px 0;padding-left:16px;border-left:3px solid var(--warn)}
+.fix.high{border-color:var(--bad)}.fix.low{border-color:var(--mid)}
+.fix h3{margin:0 0 4px;font-size:17px;font-weight:650}
+.fix .do{margin:10px 0;padding:12px 14px;background:var(--raise);border-radius:8px}
+.tag{font-size:13px;font-weight:600;color:var(--mute)}
+.fr{container-type:inline-size;position:relative;max-width:720px;margin:8px 0;border-radius:8px;overflow:hidden;line-height:0}.fr img{width:100%}
+.pin{position:absolute;--pin-size:44px;width:var(--pin-size);height:var(--pin-size);margin:calc(var(--pin-size)/-2) 0 0 calc(var(--pin-size)/-2);border:3px solid var(--bad);border-radius:50%;box-shadow:0 0 0 2px #fff8;animation:p 1.4s infinite}
+@keyframes p{50%{transform:scale(1.25);opacity:.6}}
+.strip{display:flex;gap:6px;margin-top:18px;padding-bottom:4px;overflow-x:auto}
+.strip img{height:78px;flex:none;border:1px solid var(--line);border-radius:6px}
+.frame-thumb{display:flex;flex-direction:column;gap:4px;flex:none;font-size:12px;text-align:center;color:var(--mute)}
+.strip .frame-thumb img{width:auto;margin:0}
+.phase-row{padding:12px 0;border-bottom:1px solid var(--line)}.phase-row:last-of-type{border:0}
+.phase-row p{margin:6px 0 0;font-size:15px}
 .feedback-card{margin-top:18px;text-align:center}
-.feedback-card h2{font-size:18px;text-transform:none;letter-spacing:0;margin:0 0 14px;color:var(--ink)}
-.feedback-stars{display:flex;justify-content:center;gap:8px;align-items:center}
-.feedback-star{background:none;border:0;color:#76636a;font-size:36px;line-height:1.2;cursor:pointer;padding:4px;transition:color .15s ease}
-.feedback-star.selected{color:#ffc15e}
-.feedback-star:focus-visible{outline:2px solid #ff8c98;border-radius:6px}
-.feedback-card .btn{max-width:300px;margin:16px auto 0;display:block}
-.feedback-status{font-size:14px;color:#ffb7bd;margin:10px 0 0}
-.feedback-thanks{font-size:18px;font-weight:700;color:var(--ink);margin:0}
-
-/* Dashboard: uses AthleScan's existing dark burgundy theme. */
-.dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:34px 0 24px}
-.dashboard-head h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.04em;margin:0 0 6px}
-.dashboard-head .sub{margin:0;color:var(--mute)}
-.dashboard-new{width:auto;white-space:nowrap;margin:0}
-.dashboard-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
-.dashboard-stats .card{margin:0;padding:20px}
-.dashboard-number{font-size:clamp(25px,3vw,38px);font-weight:800;line-height:1.2;overflow-wrap:anywhere}
-.dashboard-sport{font-size:clamp(17px,2vw,25px)}
-.dashboard-section{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.dashboard-sport-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}.dashboard-sport-tabs button{background:#201519;color:#f7f1f2;border:1px solid #59303b;border-radius:8px;padding:9px 14px;font:inherit;font-size:13px;font-weight:650;cursor:pointer}.dashboard-sport-tabs button[aria-selected="true"]{background:#6b2330;border-color:#ff5264;box-shadow:0 0 0 1px rgba(255,82,100,.2)}.dashboard-sport-tabs button:focus-visible{outline:2px solid #ff8c98;outline-offset:2px}.dashboard-chart{min-height:180px;display:flex;align-items:center;justify-content:center}
+.feedback-card h2{font-size:18px;margin-bottom:14px}
+.feedback-stars{display:flex;justify-content:center;align-items:center;gap:8px}
+.feedback-star{padding:4px;background:none;border:0;font-size:36px;line-height:1.2;color:#5a5f66;cursor:pointer;transition:color .15s}
+.feedback-star.selected{color:var(--mid)}
+.feedback-card .btn{display:flex;max-width:300px;margin:16px auto 0}
+.feedback-status{margin:10px 0 0;font-size:14px;color:var(--acc-text)}
+.feedback-thanks{margin:0;font-size:18px;font-weight:650}
+/* dashboard */
+.dashboard-head{margin:0 0 36px;text-align:center}
+.dashboard-head .sub{margin:14px auto 0}
+.dashboard-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin:0 0 16px;background:var(--box);border:1px solid var(--box);border-radius:var(--r);overflow:hidden;box-shadow:var(--halo)}
+.dashboard-stats .card{margin:0;padding:28px 22px;border:0;border-radius:0;text-align:center;box-shadow:none}
+.dashboard-stats h2{font-family:inherit;font-size:14px;font-weight:550;color:var(--mute);margin-bottom:8px}
+.dashboard-number{font-family:var(--head);font-size:clamp(32px,4.2vw,52px);font-weight:750;line-height:1.1;letter-spacing:-.02em;overflow-wrap:anywhere}
+.dashboard-sport{font-size:clamp(22px,2.6vw,34px)}
+.dashboard-section{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dashboard-sport-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px}
+.dashboard-sport-tabs button{padding:8px 15px;background:none;color:var(--ink);border:1px solid var(--line);border-radius:var(--pill);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.dashboard-sport-tabs button:hover{background:var(--raise)}
+.dashboard-sport-tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 0 16px rgba(207,63,100,.4)}
 .dashboard-chart svg{display:block;width:100%;height:auto;max-height:280px}
 .dashboard-entry{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:15px 0;border-top:1px solid var(--line)}
 .dashboard-entry:first-child{border-top:0}
-.dashboard-entry strong{display:block}
-.dashboard-entry .ref{margin:3px 0}
-.dashboard-entry .dashboard-score{font-size:23px;font-weight:800;color:#ff7886;white-space:nowrap}
-.dashboard-entry details{margin-top:8px;font-size:13px;color:var(--mute)}
-.dashboard-entry summary{cursor:pointer;color:#f7d4d9}
-@media(max-width:760px){.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-head{align-items:flex-start}.dashboard-new{font-size:12px;padding:9px}.top{gap:12px}}
-@media(max-width:420px){.tabs{gap:6px}.tabs button{font-size:11px;padding:8px 2px}.logo .wm{font-size:9px}.account-button{font-size:10px;padding:8px 6px}}
+.dashboard-entry strong{display:block}.dashboard-entry .ref{margin:3px 0}
+.dashboard-entry .dashboard-score{font-family:var(--head);font-size:24px;font-weight:750;color:var(--acc-text);white-space:nowrap}
+.dashboard-entry details{margin-top:8px;font-size:14px;color:var(--mute)}
+.dashboard-entry summary{cursor:pointer;color:var(--ink)}
 .dashboard-actions{display:flex;align-items:center;gap:10px;flex:none}
-.dashboard-trash{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:transparent;color:#ff7886;border-radius:8px;cursor:pointer}
-.dashboard-trash:hover{background:#42161f}.dashboard-trash:focus-visible{outline:2px solid #ff7886}.dashboard-trash:disabled{opacity:.5;cursor:wait}
-
-:root{--bg:#100d10;--card:#1b151b;--ink:#f7f1f4;--mute:#ad9fa8;--line:#59303b;--acc:#982c46}html,body{background:#100d10!important;color:#f7f1f4}main{max-width:1200px;margin:auto}.top{position:sticky!important;top:0!important;z-index:40;background:#151115!important;border-bottom:1px solid #59303b!important;box-shadow:none!important}.v{padding-top:24px!important}.eyebrow{font-size:11px!important;letter-spacing:1.6px;color:#c391a1!important;font-weight:700}.v h1{font-size:clamp(28px,4vw,42px)!important;letter-spacing:-.04em}.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;border-top:1px solid #59303b;padding-top:24px}.workspace>.card{margin:0!important}.card,#out .card,.about{background:#1b151b!important;border:1px solid #59303b!important;border-radius:7px!important;box-shadow:none!important}.workspace>.card{background:transparent!important;border:0!important;padding:0!important}.card h2{color:#f7f1f4!important;letter-spacing:0;text-transform:none}.btn{background:#982c46!important;border:1px solid #982c46!important;box-shadow:none!important;border-radius:5px!important}.btn.ghost{background:transparent!important;border-color:#59303b!important}.btn:disabled{opacity:.55}.drop{background:#0b0a0c!important;border:1px dashed #59303b!important;border-radius:6px!important;min-height:177px;display:flex;flex-direction:column;justify-content:center;align-items:center}.drop:before{content:'↑';font-size:28px;color:#bd859a}input[type=search],input[type=text],textarea{background:#19151a!important;border:1px solid #59303b!important;border-radius:5px!important}#sports.chips.list{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;gap:0!important;height:232px!important;max-height:232px!important;padding:0!important;border:1px solid #59303b!important;border-radius:5px!important;overflow:auto!important;background:#0b0a0c!important}#sports .chip{flex:none!important;width:100%!important;text-align:left!important;display:flex!important;justify-content:space-between!important;background:transparent!important;border:0!important;border-bottom:1px solid #59303b!important;border-radius:0!important;padding:12px!important;box-shadow:none!important}#sports .chip:after{content:'›';color:#ad9fa8}#sports .chip[aria-pressed=true]{background:#351923!important;color:#f7a8bb!important;border:0!important;border-bottom:1px solid #59303b!important;box-shadow:none!important}#sports .chip[aria-pressed=true]:after{content:'✓';color:#e66a85}#sugg .chip{background:#211a20!important;border:1px solid #59303b!important;border-radius:5px!important;box-shadow:none!important}.account-panel{z-index:60!important;width:min(255px,calc(100vw - 24px))!important;background:#1b151b!important;border:1px solid #59303b!important;border-radius:7px!important;animation:enter .2s ease-out}.quota-label{border-top:1px solid #59303b;padding-top:12px;font-weight:600}#quota-count{font-size:30px;color:#e66a85;font-weight:700}#quota-segments{display:flex;gap:4px}#quota-segments i{height:5px;flex:1;background:#44323d;border-radius:5px}#quota-segments .filled{background:#b83b59}.dashboard-trash{color:#ad9fa8!important;background:transparent!important}.dashboard-trash:hover{color:#e66a85!important}.view-feedback{background:transparent;color:#e6b8c8;border:1px solid #59303b;border-radius:5px;padding:8px;cursor:pointer}.dashboard-sport-tabs button{border-color:#59303b!important;background:#211a20!important}.dashboard-sport-tabs button[aria-selected=true]{background:#702238!important;border-color:#e66a85!important}.rv{opacity:1;transform:none;transition:none}.rv.vis{animation:enter .35s ease-out both}@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@media(max-width:700px){.workspace{grid-template-columns:1fr}.dashboard-sport-tabs{flex-wrap:nowrap;overflow:auto}.dashboard-entry{flex-wrap:wrap}}@media(prefers-reduced-motion:reduce){.rv.vis,.account-panel{animation:none!important}}
-
-/* Compact brick browser: preserve the existing workspace and scroll height. */
-#sports.chips.list{flex-direction:row!important;flex-wrap:wrap!important;align-content:flex-start!important;align-items:flex-start!important;gap:6px!important;padding:10px!important;box-sizing:border-box;min-width:0}
-#sports .chip{flex:0 0 auto!important;width:auto!important;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;justify-content:center!important;text-align:center!important;background:#1b151b!important;border:1px solid #59303b!important;border-radius:5px!important;padding:8px 10px!important;font-size:12px!important;line-height:1.35!important}
-#sports .chip:after{content:none!important}
-#sports .chip[aria-pressed=true]{background:#702238!important;border:1px solid #e66a85!important;color:#fff!important}
-#sports .chip[aria-pressed=true]:after{content:none!important}
-#sports .chip:hover{border-color:#a45b71!important}
-.rv.vis{animation:athleCardEnter .35s cubic-bezier(.2,.65,.3,1) both!important}
-@keyframes athleCardEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.rv.vis{animation:none!important}}
-
-/* Align open workspace columns without constraining wrapping suggestions. */
-@media(min-width:701px){
- .workspace{align-items:stretch!important}
- .workspace>section.card{display:flex;flex-direction:column;min-width:0;min-height:0}
- .workspace>section.card:nth-child(2)>.drop{flex:1 0 auto}
+.dashboard-trash{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:var(--rc);background:none;color:var(--acc-text);cursor:pointer}
+.dashboard-trash:hover{background:var(--raise)}.dashboard-trash:disabled{opacity:.5;cursor:wait}
+/* about */
+#v-how{max-width:960px}
+.about{margin:0 auto 56px;text-align:center}
+.about p{max-width:62ch;margin:0 auto 14px!important;font-size:17px;line-height:1.7;color:#cfcdc8}
+.steps{counter-reset:s;display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:8px}
+.steps>p.start{grid-column:1/-1;margin:0;text-align:center}
+.steps>.card{margin:0;padding:26px}
+.steps>.card:last-child{grid-column:1/-1}
+.steps>.card h2{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:18px}
+.steps>.card h2::before{counter-increment:s;content:counter(s);flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;font-size:15px;font-weight:700;box-shadow:var(--glow)}
+.steps>.card p{margin:0;color:var(--mute)}
+#v-how>.btn,#v-dashboard>.btn{display:flex;width:max-content;margin:32px auto 0}
+main>p.note{margin-left:auto;margin-right:auto;text-align:center}
+/* no scroll-reveal fades */
+.rv,.rv.vis{opacity:1;transform:none;animation:none;transition:none}
+@media(max-width:760px){.dashboard-stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:680px){
+ main{padding:0 18px 56px}
+ .top{display:flex;gap:8px;padding:8px 18px}.tabs{margin:0 auto}
+ .logo svg{width:30px;height:25px}.logo .wm{font-size:16px}
+ .tabs button{font-size:14px;padding:8px 12px}
+ .account-button{padding:9px 11px;font-size:13px}
+ .v{padding-top:28px}
+ p.sub{font-size:16px;margin-bottom:28px}
+ .workspace{grid-template-columns:1fr;border-radius:22px}.workspace>.card{padding:22px}.workspace>.card+.card{border-left:0;border-top:1px solid var(--box)}.steps{grid-template-columns:1fr}
+ .card{padding:18px}
+ #sports.chips.list{max-height:170px}
+ #out .score .n{font-size:52px}
+ .dashboard-stats .card{padding:16px}
 }
-
-/* Separate the primary action from the analysis status panel. */
-#v-analyze #busy{margin-top:24px!important;margin-bottom:24px!important;padding:24px!important}
-#v-analyze #go{display:block!important;width:100%!important;max-width:none!important;box-sizing:border-box;margin:24px 0 0!important;min-height:50px;border-radius:7px!important;color:#fff!important;transition:background .18s ease,border-color .18s ease}
-#v-analyze #go:hover:not(:disabled){background:#b83b59!important;border-color:#b83b59!important;transform:none;filter:none}
-#v-analyze #go:disabled{background:#59232f!important;border-color:#753044!important;color:#c9a4af!important;opacity:1}
-#v-analyze #go[aria-busy=true]{background:#702238!important;border-color:#982c46!important;color:#fff!important;cursor:wait}
-#v-analyze #go:focus-visible{outline:2px solid #e66a85;outline-offset:3px}
-@media(prefers-reduced-motion:reduce){#v-analyze #go{transition:none}}
-
-/* Unified section heading typography, matching the analysis focus label. */
-.v h2, #out h2, .account-panel .quota-label, .eyebrow {
- font-size:11px!important;
- font-weight:750!important;
- letter-spacing:1px!important;
- text-transform:uppercase!important;
- color:#ad9fa8!important;
-}
+@media(max-width:420px){.logo .wm{display:none}.tabs button{padding:10px 6px}}
+@media(prefers-reduced-motion:reduce){.pin{animation:none}.btn,.feedback-star{transition:none}}
 </style>
 </head>
 <body>
 <main>
-<div class="top"><button class="logo" onclick="scrollTo({top:0,behavior:'smooth'})" aria-label="AthleScan AI, back to top"><svg viewBox="0 0 160 130" width="36" height="30" aria-hidden="true"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z" fill="#B83B59"/><path d="M12 114L51 99H65L41 114Z" fill="#E66A85"/></svg><span class="wm">ATHLESCAN</span></button><nav class="tabs" aria-label="Sections"><button id="t-analyze" class="on" onclick="tab('analyze')">Analyze</button><button id="t-dashboard" onclick="tab('dashboard')">Dashboard</button><button id="t-how" onclick="tab('how')">About</button></nav><button class="account-button" id="account-toggle" type="button" aria-expanded="false">Account</button></div><div id="account-panel" class="account-panel hide" aria-label="Account"><p id="account-status">Loading account…</p><div class="quota-label">Remaining Analyses</div><div id="quota-count">— / 6</div><div id="quota-segments" aria-hidden="true"></div><p id="account-quota" class="muted"></p><button class="btn" id="account-signin" type="button">Sign in with Google</button><button class="btn ghost hide" id="account-signout" type="button">Sign out</button></div>
+<div class="top"><button class="logo" onclick="scrollTo({top:0,behavior:'smooth'})" aria-label="AthleScan AI, back to top"><svg viewBox="0 0 160 130" width="36" height="30" aria-hidden="true"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z" fill="#B83B59"/><path d="M12 114L51 99H65L41 114Z" fill="#E66A85"/></svg><span class="wm">AthleScan</span></button><nav class="tabs" aria-label="Sections"><button id="t-analyze" class="on" onclick="tab('analyze')">Analyze</button><button id="t-dashboard" onclick="tab('dashboard')">Dashboard</button><button id="t-how" onclick="tab('how')">About</button></nav><button class="account-button" id="account-toggle" type="button" aria-expanded="false">Account</button></div><div id="account-panel" class="account-panel hide" aria-label="Account"><p id="account-status">Loading account…</p><div class="quota-label">Analyses remaining</div><div id="quota-count">— / 6</div><div id="quota-segments" aria-hidden="true"></div><p id="account-quota" class="muted"></p><button class="btn" id="account-signin" type="button">Sign in with Google</button><button class="btn ghost hide" id="account-signout" type="button">Sign out</button></div>
 <div id="v-analyze" class="v">
 
-<p class="eyebrow">TECHNIQUE ANALYSIS</p><h1>Analyze your technique.</h1>
-<p class="sub">Upload a short clip of your technique in any sport and get feedback and a comparison to pro mechanics without any cost.</p>
+<h1>Analyze your technique.</h1>
+<p class="sub">Upload a short clip in any sport. Get feedback on your form and see how it compares to pro mechanics for free.</p>
+
+<div class="cta-row"><button class="btn" type="button" onclick="document.querySelector('.workspace').scrollIntoView({behavior:'smooth'})">Start analyzing</button><button class="btn ghost" type="button" onclick="tab('how')">How it works</button></div>
 
 <div class="workspace">
 
-<section class="card"><h2>01 · Choose your sport</h2>
+<section class="card"><h2>Choose your sport</h2>
 <input type="search" id="q" placeholder="Search sports…" aria-label="Search sports">
-<p class="ref" style="margin:0 0 10px">Browse all 110+ sports below, or use the search box to filter.</p><div class="chips list" id="sports" role="group" aria-label="Sport"></div>
+<p class="ref" style="margin:0 0 10px">Search or browse 110+ sports.</p><div class="chips list" id="sports" role="group" aria-label="Sport"></div>
 <div id="pick">
-<h2 style="margin-top:18px;font-size:11px;letter-spacing:1px;color:#ad9fa8">ANALYSIS FOCUS · REQUIRED</h2>
+<h2 class="lbl" style="margin-top:22px">Analysis focus (required)</h2>
 <input type="text" id="focus" required aria-required="true" placeholder="Choose a suggestion or enter your technique">
 <p class="ref" id="suggestion-label" style="margin-bottom:6px">Select a sport to see technique suggestions.</p>
 <div class="chips" id="sugg"></div>
 <p class="ref" id="ref"></p></div></section>
 
-<section class="card"><h2>02 · Upload your clip</h2>
+<section class="card"><h2>Upload your clip</h2>
 <label class="drop" for="file">Tap to upload or record a video<small>Upload a 5–30 second clip of the technique performance filmed up close and with a proper angle for an accurate analysis.</small></label>
 <input type="file" id="file" accept="video/*" class="hide">
 <div class="vw"><video id="vid" class="hide" controls playsinline muted></video>
 <button class="hide" id="rm" type="button" aria-label="Remove video">&times;</button></div>
-<div id="trim" class="hide"><h2 style="margin:14px 0 4px">Trim to the key moment</h2>
+<div id="trim" class="hide"><h2 class="lbl" style="margin:18px 0 0">Trim to the key moment</h2>
 <label class="rg">Start <b id="t0v">0.0s</b><input type="range" id="t0" min="0" max="10" step="0.1" value="0"></label>
 <label class="rg">End <b id="t1v">0.0s</b><input type="range" id="t1" min="0" max="10" step="0.1" value="10"></label>
 <p class="ref" style="margin:4px 0 0">The AI only looks at frames from inside this range, so aim it at the movement.</p></div>
-<h2 style="margin:16px 0 0">Notes:</h2>
-<textarea id="notes" placeholder="Optional. e.g. I’m left-handed, I lose power at the end, focus on my footwork"></textarea>
+<h2 class="lbl" style="margin:18px 0 0">Notes (optional)</h2>
+<textarea id="notes" placeholder="e.g. I’m left-handed, I lose power at the end, focus on my footwork"></textarea>
 </section></div>
 <button class="btn" id="go" disabled>Start analysis</button>
 
@@ -413,42 +221,38 @@ html,body{background:#10090c!important;background-image:none!important;backgroun
 
 
 <div id="v-report" class="v hide"><button class="btn ghost" onclick="tab('dashboard')">← Back to dashboard</button><div id="saved-report"></div></div><div id="v-dashboard" class="v hide">
-  <div class="dashboard-head"><div><h1>Your Dashboard</h1><p class="sub">Your technique analysis history and progress, in one place.</p></div></div>
+  <div class="dashboard-head"><div><h1>Dashboard</h1><p class="sub">Your technique analysis history and progress, in one place.</p></div></div>
   <div id="dashboard-message" class="ref" role="status">Loading your history…</div>
   <div class="dashboard-stats">
-    <section class="card"><h2>Total Analyses</h2><div class="dashboard-number" id="db-total">—</div><p class="ref">Completed videos</p></section>
-    <section class="card"><h2>Average Technique</h2><div class="dashboard-number" id="db-average">—</div><p class="ref">Score out of 100</p></section>
-    <section class="card"><h2>Sports Analyzed</h2><div class="dashboard-number" id="db-sports">—</div><p class="ref">Different sports</p></section>
-    <section class="card"><h2>Top Sport</h2><div class="dashboard-number dashboard-sport" id="db-top">—</div><p class="ref">Most analyzed</p></section>
+    <section class="card"><h2>Total analyses</h2><div class="dashboard-number" id="db-total">—</div><p class="ref">Completed videos</p></section>
+    <section class="card"><h2>Average technique</h2><div class="dashboard-number" id="db-average">—</div><p class="ref">Score out of 100</p></section>
+    <section class="card"><h2>Sports analyzed</h2><div class="dashboard-number" id="db-sports">—</div><p class="ref">Different sports</p></section>
+    <section class="card"><h2>Top sport</h2><div class="dashboard-number dashboard-sport" id="db-top">—</div><p class="ref">Most analyzed</p></section>
   </div>
-  <section class="card"><div class="dashboard-section"><h2>Technique Improvement</h2><span class="ref" id="db-chart-caption">Latest 12 analyses · chronological</span></div><div id="db-sport-tabs" class="dashboard-sport-tabs" role="tablist" aria-label="Sport progress charts"></div><div id="db-chart" class="dashboard-chart"><p class="ref">Your progress graph will appear after you complete analyses.</p></div></section>
-  <section class="card"><h2>Recent Analyses</h2><div id="db-recent"><p class="ref">No saved analyses yet.</p></div></section>
+  <section class="card"><div class="dashboard-section"><h2>Technique improvement</h2><span class="ref" id="db-chart-caption">Latest 12 analyses, oldest to newest</span></div><div id="db-sport-tabs" class="dashboard-sport-tabs" role="tablist" aria-label="Sport progress charts"></div><div id="db-chart" class="dashboard-chart"><p class="ref">Your progress graph will appear after you complete analyses.</p></div></section>
+  <section class="card"><h2>Recent analyses</h2><div id="db-recent"><p class="ref">No saved analyses yet.</p></div></section>
   <p class="note">Scores are AI estimates from sampled frames, not objective measurements. Historical analyses completed before this feature was installed are not automatically available.</p>
   <button class="btn" onclick="tab('analyze')">Start analyzing</button>
 </div>
 
 <div id="v-how" class="v hide">
-<style>
-#v-how .about-title,#v-how .steps>p.start{color:#fff!important;font-size:21px!important;font-weight:750;letter-spacing:-.035em;text-transform:none!important;margin:0 0 16px}
-#v-how .steps>.card:last-child{grid-column:1/-1}
-</style>
 <p class="start about-title">What is AthleScan AI?</p>
 <section class="about"><div class="in">
 <p style="margin:0 0 10px">AthleScan AI is a free, AI-powered sports technique analysis platform designed to help athletes understand, refine, and improve their performance across 110+ sports.</p>
 <p style="margin:0 0 10px">Through AI-powered movement analysis and comparisons with professional technique and established biomechanics, AthleScan delivers personalized feedback, identifies strengths and areas for improvement, and highlights specific corrections directly on video frames.</p>
 <p style="margin:0">Designed for athletes of all skill levels, AthleScan aims to make technique analysis more accessible, promote efficient training, and support continuous athletic development.</p></div></section>
 <div class="steps">
-<p class="start">How It Works</p>
-<section class="card"><h2>1 · Select a sport and technique</h2><p style="margin:0">Athletes select a sport and specify the required analysis focus using a sport-specific suggestion or a custom technique.</p></section>
-<section class="card"><h2>2 · Upload a video</h2><p style="margin:0">A 5–30 second clip is uploaded or recorded and can be trimmed to the key movement. Optional notes provide additional context.</p></section>
-<section class="card"><h2>3 · AI movement analysis</h2><p style="margin:0">AthleScan extracts key frames organized into movement sequences and uses visible body landmarks, when available, to help evaluate mechanics. The AI identifies the action and compares observable technique with established sport-specific principles.</p></section>
-<section class="card"><h2>4 · Personalized technique feedback</h2><p style="margin:0">The analysis provides an estimated form score, movement breakdown, strengths and prioritized corrections. Where reliable visual evidence allows, circles highlight the relevant regions on video frames, accompanied by coaching cues and drills.</p></section>
-<section class="card"><h2>5 · Practice and track progress</h2><p style="margin:0">A personalized five-day practice plan can be generated from the corrections. The dashboard allows athletes to review saved feedback and track technique scores over time. AI feedback complements coaching rather than replacing it.</p></section>
+<p class="start">How it works</p>
+<section class="card"><h2>Select a sport and technique</h2><p style="margin:0">Athletes select a sport and specify the required analysis focus using a sport-specific suggestion or a custom technique.</p></section>
+<section class="card"><h2>Upload a video</h2><p style="margin:0">A 5–30 second clip is uploaded or recorded and can be trimmed to the key movement. Optional notes provide additional context.</p></section>
+<section class="card"><h2>AI movement analysis</h2><p style="margin:0">AthleScan extracts key frames organized into movement sequences and uses visible body landmarks, when available, to help evaluate mechanics. The AI identifies the action and compares observable technique with established sport-specific principles.</p></section>
+<section class="card"><h2>Personalized technique feedback</h2><p style="margin:0">The analysis provides an estimated form score, movement breakdown, strengths and prioritized corrections. Where reliable visual evidence allows, circles highlight the relevant regions on video frames, accompanied by coaching cues and drills.</p></section>
+<section class="card"><h2>Practice and track progress</h2><p style="margin:0">A personalized five-day practice plan can be generated from the corrections. The dashboard allows athletes to review saved feedback and track technique scores over time. AI feedback complements coaching rather than replacing it.</p></section>
 </div>
 <button class="btn" onclick="tab('analyze')">Start analyzing</button></div>
 
 <p class="note">AI feedback is an estimate from a few still frames, not a substitute for a coach. Stop if anything hurts, and check big technique changes with a coach or parent.</p>
-<p class="note" style="margin-top:8px">Created by Kalkin Deshpande · 2026</p>
+<p class="note" style="margin-top:8px">Created by Kalkin Deshpande, 2026</p>
 </main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
