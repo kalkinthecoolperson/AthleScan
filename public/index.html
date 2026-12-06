@@ -149,11 +149,14 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px
 .dashboard-chart svg{display:block;width:100%;height:auto;max-height:280px}
 .dashboard-entry{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:15px 0;border-top:1px solid var(--line)}
 .dashboard-entry:first-child{border-top:0}
+.dashboard-entry > div:first-child{min-width:0;overflow-wrap:anywhere}
 .dashboard-entry strong{display:block}.dashboard-entry .ref{margin:3px 0}
 .dashboard-entry .dashboard-score{font-family:var(--head);font-size:24px;font-weight:750;color:var(--acc-text);white-space:nowrap}
 .dashboard-entry details{margin-top:8px;font-size:14px;color:var(--mute)}
 .dashboard-entry summary{cursor:pointer;color:var(--ink)}
 .dashboard-actions{display:flex;align-items:center;gap:10px;flex:none}
+.dashboard-actions .view-feedback{white-space:nowrap}
+.dashboard-actions .dashboard-trash{flex:0 0 44px}
 .dashboard-trash{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:var(--rc);background:none;color:var(--acc-text);cursor:pointer}
 .dashboard-trash:hover{background:var(--raise)}.dashboard-trash:disabled{opacity:.5;cursor:wait}
 /* about */
@@ -194,6 +197,12 @@ main>p.note{margin-left:auto;margin-right:auto;text-align:center}
  #sports.chips.list{max-height:170px}
  #out .score .n{font-size:52px}
  .dashboard-stats .card{padding:16px}
+ .dashboard-entry{flex-direction:column;gap:8px}
+ .dashboard-entry > div:first-child{width:100%}
+ .dashboard-actions{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;width:100%}
+ .dashboard-actions .dashboard-score{font-size:20px}
+ .dashboard-actions .view-feedback{white-space:normal;min-width:0;overflow-wrap:anywhere}
+ .dashboard-actions .dashboard-trash{grid-column:3}
 }
 @media(max-width:420px){.logo .wm{display:none}.tabs button{padding:10px 6px}}
 @media(prefers-reduced-motion:reduce){.pin{animation:none}.btn,.feedback-star{transition:none}}
