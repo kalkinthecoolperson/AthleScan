@@ -62,7 +62,7 @@ p.sub{max-width:52ch;margin:18px auto 28px;text-align:center;font-size:17px;line
 .card{background:var(--card);border:1px solid var(--box);border-radius:var(--r);padding:26px 28px;margin-bottom:16px}
 .workspace{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;background:var(--card);border:1px solid var(--box);border-radius:28px;overflow:hidden}
 .workspace>.card{background:none;border:0;border-radius:0;padding:34px;margin:0;min-width:0;box-shadow:none}
-.workspace>.card+.card{border-left:1px solid var(--box)}
+.workspace>.card+.card{background:#121315}
 .workspace>.card:nth-child(2){display:flex;flex-direction:column}
 .workspace>.card:nth-child(2)>.drop{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center}
 /* controls */
@@ -136,7 +136,8 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px
 .dashboard-head{margin:0 0 36px;text-align:center}
 .dashboard-head .sub{margin:14px auto 0}
 .dashboard-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0 0 16px;border:1px solid var(--box);border-radius:var(--r);overflow:hidden;box-shadow:none;animation:cfade .6s ease backwards}
-.dashboard-stats .card{margin:0;padding:28px 22px;border:0;border-radius:0;text-align:center;box-shadow:none}
+.dashboard-stats .card{margin:0;padding:36px 22px;border:0;border-radius:0;text-align:center;box-shadow:none}
+.dashboard-stats .card:nth-child(even){background:#121315}
 .dashboard-stats h2{font-family:inherit;font-size:14px;font-weight:550;color:var(--mute);margin-bottom:8px}
 .dashboard-number{font-family:var(--head);font-size:clamp(32px,4.2vw,52px);font-weight:750;line-height:1.1;letter-spacing:-.02em;overflow-wrap:anywhere}
 .dashboard-sport{font-size:clamp(22px,2.6vw,34px)}
@@ -176,11 +177,10 @@ main>p.note{margin-left:auto;margin-right:auto;text-align:center}
 @keyframes cfade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .v:not(.hide){animation:vfade .35s ease backwards}
 .dashboard-stats>.card.rv{opacity:1;transform:none;transition:none}
-.dashboard-stats .card+.card{border-left:1px solid var(--box)}
 #out>.card,#plan>.card{animation:cfade .5s ease backwards}
 .chip,.tabs button,.account-button,.dashboard-sport-tabs button{transition:background-color .15s,border-color .15s,color .15s}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.v:not(.hide),#out>.card,#plan>.card{animation:none}.dashboard-stats{animation:none}.chip,.tabs button,.account-button,.dashboard-sport-tabs button{transition:none}}
-@media(max-width:760px){.dashboard-stats{grid-template-columns:repeat(2,1fr)}.dashboard-stats .card+.card{border-left:0}.dashboard-stats .card:nth-child(even){border-left:1px solid var(--box)}.dashboard-stats .card:nth-child(n+3){border-top:1px solid var(--box)}}
+@media(max-width:760px){.dashboard-stats{grid-template-columns:repeat(2,1fr)}.dashboard-stats .card:nth-child(even){background:var(--card)}.dashboard-stats .card:nth-child(2),.dashboard-stats .card:nth-child(3){background:#121315}}
 @media(max-width:680px){
  main{padding:0 18px 56px}
  .top{display:flex;gap:8px;padding:8px 18px}.tabs{margin:0 auto}
@@ -189,7 +189,7 @@ main>p.note{margin-left:auto;margin-right:auto;text-align:center}
  .account-button{padding:9px 11px;font-size:13px}
  .v{padding-top:28px}
  p.sub{font-size:16px;margin-bottom:28px}
- .workspace{grid-template-columns:1fr;border-radius:22px}.workspace>.card{padding:22px}.workspace>.card+.card{border-left:0;border-top:1px solid var(--box)}.steps{grid-template-columns:1fr}
+ .workspace{grid-template-columns:1fr;border-radius:22px}.workspace>.card{padding:22px}.steps{grid-template-columns:1fr}
  .card{padding:18px}
  #sports.chips.list{max-height:170px}
  #out .score .n{font-size:52px}
