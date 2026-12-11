@@ -149,14 +149,11 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px
 .dashboard-chart svg{display:block;width:100%;height:auto;max-height:280px}
 .dashboard-entry{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:15px 0;border-top:1px solid var(--line)}
 .dashboard-entry:first-child{border-top:0}
-.dashboard-entry > div:first-child{min-width:0;overflow-wrap:anywhere}
 .dashboard-entry strong{display:block}.dashboard-entry .ref{margin:3px 0}
 .dashboard-entry .dashboard-score{font-family:var(--head);font-size:24px;font-weight:750;color:var(--acc-text);white-space:nowrap}
 .dashboard-entry details{margin-top:8px;font-size:14px;color:var(--mute)}
 .dashboard-entry summary{cursor:pointer;color:var(--ink)}
 .dashboard-actions{display:flex;align-items:center;gap:10px;flex:none}
-.dashboard-actions .view-feedback{white-space:nowrap}
-.dashboard-actions .dashboard-trash{flex:0 0 44px}
 .dashboard-trash{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:var(--rc);background:none;color:var(--acc-text);cursor:pointer}
 .dashboard-trash:hover{background:var(--raise)}.dashboard-trash:disabled{opacity:.5;cursor:wait}
 /* about */
@@ -197,12 +194,6 @@ main>p.note{margin-left:auto;margin-right:auto;text-align:center}
  #sports.chips.list{max-height:170px}
  #out .score .n{font-size:52px}
  .dashboard-stats .card{padding:16px}
- .dashboard-entry{flex-direction:column;gap:8px}
- .dashboard-entry > div:first-child{width:100%}
- .dashboard-actions{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;width:100%}
- .dashboard-actions .dashboard-score{font-size:20px}
- .dashboard-actions .view-feedback{white-space:normal;min-width:0;overflow-wrap:anywhere}
- .dashboard-actions .dashboard-trash{grid-column:3}
 }
 @media(max-width:420px){.logo .wm{display:none}.tabs button{padding:10px 6px}}
 @media(prefers-reduced-motion:reduce){.pin{animation:none}.btn,.feedback-star{transition:none}}
@@ -326,11 +317,12 @@ $('quota-count').textContent=(quotaRemaining===null?'—':quotaRemaining)+' / 6'
 $('account-signin').classList.toggle('hide',!authReady||!!authUser);
 $('account-signout').classList.toggle('hide',!authUser)}
 async function getToken(){return authUser?await authUser.getIdToken():null}
-async function apiTask(body){var token=await getToken();var response=await fetch("/.netlify/functions/analyze",{method:"POST",credentials:"same-origin",headers:Object.assign({"Content-Type":"application/json"},token?{"Authorization":"Bearer "+token}:{}),body:JSON.stringify(body)});var data=await response.json().catch(function(){return {error:"Unexpected server response."}});if(response.status===429&&data.retryAt){quotaRetryAt=data.retryAt;quotaRemaining=0;upd()}if(!response.ok)throw Error(data.error||(response.status===503?"Server is currently experiencing high demand. Please try again later.":"Request failed."));return data}
+function cleanErr(m){m=String(m==null?"":m);return m.replace(/GEMINI_API_KEY/gi,"the AI API key").replace(/(^|[.!?]\s+)[\w\/-]*gemini(?:[\w-]|\.(?=\d))*/gi,"$1The AI service").replace(/[\w\/-]*gemini(?:[\w-]|\.(?=\d))*/gi,"the AI service")}
+async function apiTask(body){var token=await getToken();var response=await fetch("/.netlify/functions/analyze",{method:"POST",credentials:"same-origin",headers:Object.assign({"Content-Type":"application/json"},token?{"Authorization":"Bearer "+token}:{}),body:JSON.stringify(body)});var data=await response.json().catch(function(){return {error:"Unexpected server response."}});if(response.status===429&&data.retryAt){quotaRetryAt=data.retryAt;quotaRemaining=0;upd()}if(!response.ok)throw Error(cleanErr(data.error||(response.status===503?"Server is currently experiencing high demand. Please try again later.":"Request failed.")));return data}
 $("account-toggle").onclick=function(){var panel=$("account-panel");panel.classList.toggle("hide");$("account-toggle").setAttribute("aria-expanded",String(!panel.classList.contains("hide")))};
 function closeAccount(){ $("account-panel").classList.add("hide");$("account-toggle").setAttribute("aria-expanded","false") }
 document.addEventListener("click",function(e){if(!e.target.closest("#account-panel,#account-toggle"))closeAccount()});document.addEventListener("keydown",function(e){if(e.key==="Escape")closeAccount()});
-$("account-signin").onclick=async function(){try{var f=window.athleFirebase;if(!f)throw Error("Google sign-in is still loading. Try again.");await f.signInWithPopup(f.auth,new f.GoogleAuthProvider())}catch(e){$("account-status").textContent=e.code==="auth/popup-blocked"?"Allow popups for this website and try again.":(e.message||"Google sign-in failed.")}};
+$("account-signin").onclick=async function(){try{var f=window.athleFirebase;if(!f)throw Error("Google sign-in is still loading. Try again.");await f.signInWithPopup(f.auth,new f.GoogleAuthProvider())}catch(e){$("account-status").textContent=e.code==="auth/popup-blocked"?"Allow popups for this website and try again.":cleanErr(e.message||"Google sign-in failed.")}};
 $("account-signout").onclick=async function(){if(window.athleFirebase)await window.athleFirebase.signOut(window.athleFirebase.auth)};
 function initFirebaseAuth(){var f=window.athleFirebase;if(!f)return;f.onAuthStateChanged(f.auth,function(user){authUser=user;authReady=true;quotaRemaining=null;quotaRetryAt=null;upd();refreshQuota()},function(error){authReady=false;$("account-status").textContent=error.message;upd()})}
 if(window.athleFirebase)initFirebaseAuth();else window.addEventListener("athle-firebase-ready",initFirebaseAuth,{once:true});
@@ -443,7 +435,7 @@ window.feedbackReservationId=completedReservationId;
 render(r,fr);
 if(!finalized.historySaved)console.warn("Analysis completed, but dashboard history could not be saved. Install dashboard SQL.");
 }catch(e){
-  $("msg").textContent=(e&&e.message)||"Something went wrong. Try a shorter clip.";
+  $("msg").textContent=cleanErr((e&&e.message)||"Something went wrong. Try a shorter clip.");
   $("pb").style.width="0";
   if(reservationId){
   try{
@@ -471,7 +463,7 @@ var p="You are a youth sports coach. Build a safe, simple 5-day practice plan (1
 var data=await apiTask({task:"plan",prompt:p});var r=data.result;var c=el("div","card");c.appendChild(el("h2",null,"Your 5-day practice plan"));c.appendChild(el("p",null,r.intro||""));
 (r.days||[]).forEach(function(d){var w=el("div","fix low");w.appendChild(el("div","tag",(d.day||"")+" · "+(d.focus||"")));var u=el("ul");(d.drills||[]).forEach(function(k){var li=el("li");li.appendChild(el("b",null,(k.name||"")+" – "+(k.reps||"")+". "));li.appendChild(document.createTextNode(k.how||""));u.appendChild(li)});w.appendChild(u);c.appendChild(w)});
 c.appendChild(el("p","note",r.tip||"Rest if anything hurts, and check with a coach."));pc.appendChild(c);pc.scrollIntoView({behavior:"smooth"});btn.textContent="Rebuild practice plan"}
-catch(e){pc.appendChild(el("p","note",(e&&e.message)||"Couldn’t build a plan. Try again."));btn.textContent="Build my practice plan"}
+catch(e){pc.appendChild(el("p","note",cleanErr((e&&e.message)||"Couldn’t build a plan. Try again.")));btn.textContent="Build my practice plan"}
 btn.disabled=false}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 // Stage 5: estimate marker diameter from the existing area label only.
@@ -526,7 +518,7 @@ var submit=el("button","btn","Submit feedback");submit.type="button";
 var feedbackStatus=el("p","feedback-status");feedbackStatus.setAttribute("role","status");
 submit.onclick=async function(){submit.disabled=true;submit.textContent="Submitting…";feedbackStatus.textContent="";
 try{await apiTask({task:"feedback",rating:rating,reservationId:window.feedbackReservationId,sport:sport});feedback.textContent="";feedback.appendChild(el("p","feedback-thanks","Thank you for your feedback!"))}
-catch(err){feedbackStatus.textContent=(err&&err.message)||"Could not save feedback. Please try again.";submit.disabled=false;submit.textContent="Submit feedback"}};
+catch(err){feedbackStatus.textContent=cleanErr((err&&err.message)||"Could not save feedback. Please try again.");submit.disabled=false;submit.textContent="Submit feedback"}};
 feedback.appendChild(submit);feedback.appendChild(feedbackStatus);o.appendChild(feedback);
 var b=el("button","btn ghost","Analyze another clip");b.onclick=function(){window.scrollTo({top:0,behavior:"smooth"})};o.appendChild(b);
 rvAll();o.scrollIntoView({behavior:"smooth"})}
@@ -540,7 +532,7 @@ async function loadDashboard(){
   var message=$("dashboard-message"), rows=[];
   message.textContent="Loading your saved analyses…";
   try{var data=await apiTask({task:"history"});rows=Array.isArray(data.analyses)?data.analyses:[];message.textContent=rows.length?"Your latest saved results":"No saved analyses yet. Complete an analysis to start tracking progress."}
-  catch(error){message.textContent=error.message||"Could not load dashboard.";return}
+  catch(error){message.textContent=cleanErr(error.message||"Could not load dashboard.");return}
   var scores=rows.map(function(x){return Number(x.score)}).filter(function(x){return Number.isFinite(x)&&x>=0&&x<=100});
   $("db-total").textContent=rows.length;
   $("db-average").textContent=scores.length?Math.round(scores.reduce(function(a,b){return a+b},0)/scores.length)+"/100":"—";
@@ -562,7 +554,7 @@ async function loadDashboard(){
         if(!confirm("Permanently delete this analysis? This will not restore an analysis credit."))return;
         trash.disabled=true;
         try{var result=await apiTask({task:"delete",reservationId:x.reservation_id});if(result.deleted!==true)throw Error("Deletion not confirmed.");await loadDashboard()}
-        catch(error){message.textContent=error.message||"Could not delete analysis.";trash.disabled=false}
+        catch(error){message.textContent=cleanErr(error.message||"Could not delete analysis.");trash.disabled=false}
       };
       actions.appendChild(trash);
     }
