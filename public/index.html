@@ -25,7 +25,7 @@
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,600..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0f1012;--card:#17181b;--raise:#1f2125;--line:#2d3035;--box:#a8334f;--ink:#ecebe8;--mute:#8f949b;--acc:#cf3f64;--acc-text:#ee6f8d;--warn:#d58b53;--mid:#d5ad63;--bad:#f06470;--r:20px;--rc:14px;--pill:999px;--halo:0 0 34px rgba(207,63,100,.17);--glow:0 0 26px rgba(207,63,100,.45);--head:"Archivo",system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#0f1012;--card:#17181b;--raise:#1f2125;--line:#2d3035;--box:#a8334f;--ink:#ecebe8;--mute:#8f949b;--acc:#cf3f64;--acc-text:#ee6f8d;--warn:#d58b53;--mid:#d5ad63;--bad:#f06470;--r:16px;--rc:12px;--pill:999px;--halo:0 0 34px rgba(207,63,100,.17);--glow:0 0 26px rgba(207,63,100,.45);--head:"Archivo",system-ui,sans-serif}
 *{box-sizing:border-box}
 html{background:var(--bg);scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -39,12 +39,25 @@ ul{margin:6px 0 0;padding-left:20px}
 .note{font-size:13px;color:var(--mute);max-width:62ch;margin-top:20px}
 .ref{font-size:14px;color:var(--mute);margin:10px 0 0}.ref b{color:var(--ink)}
 .muted{color:var(--mute)}
+/* intro: sliding doors */
+#intro{position:fixed;inset:0;z-index:200;pointer-events:none}
+.door{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;background:var(--bg);pointer-events:auto}
+.door.l{left:0;animation:doorL 1s cubic-bezier(.77,0,.18,1) forwards}
+.door.r{right:0;animation:doorR 1s cubic-bezier(.77,0,.18,1) forwards}
+.door-in{position:absolute;top:0;bottom:0;width:200%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;animation:introIn .3s ease backwards}
+.door.l .door-in{left:0}
+.door.r .door-in{left:-100%}
+.intro-wm{font-family:var(--head);font-size:clamp(40px,8vw,84px);font-weight:800;line-height:1;letter-spacing:-.035em}
+@keyframes introIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes doorL{0%,40%{transform:none;opacity:1;visibility:visible}100%{transform:translateX(-100%);opacity:0;visibility:hidden}}
+@keyframes doorR{0%,40%{transform:none;opacity:1;visibility:visible}100%{transform:translateX(100%);opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#intro{display:none}}
 /* header */
 .top{position:sticky;top:0;z-index:40;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;width:100vw;margin-left:calc(50% - 50vw);padding:12px max(28px,calc(50vw - 532px));background:var(--bg);border-bottom:1px solid var(--line)}
 .logo{justify-self:start;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;font:inherit}
 .logo svg{width:38px;height:31px}
 .logo .wm{font-family:var(--head);font-size:18px;font-weight:800;letter-spacing:-.01em}
-.tabs{display:flex;gap:2px;min-width:0;padding:4px;overflow-x:auto;scrollbar-width:none;background:var(--card);border:1px solid var(--box);border-radius:var(--pill)}
+.tabs{display:flex;gap:4px;min-width:0;overflow:visible;scrollbar-width:none}
 .tabs button{background:none;border:0;border-radius:var(--pill);color:var(--mute);font:inherit;font-size:15px;font-weight:550;padding:8px 18px;min-height:40px;cursor:pointer;white-space:nowrap}
 .tabs button:hover{color:var(--ink)}
 .tabs button.on{color:#fff;background:var(--acc);box-shadow:var(--glow)}
@@ -60,15 +73,15 @@ ul{margin:6px 0 0;padding-left:20px}
 #quota-segments i{flex:1;height:5px;border-radius:5px;background:var(--line)}
 #quota-segments .filled{background:var(--acc)}
 /* views */
-.v{padding-top:40px}
-#v-analyze>h1,#v-dashboard h1{max-width:14ch;margin:0 auto;text-align:center;font-size:clamp(38px,6vw,68px);font-weight:800;line-height:1;letter-spacing:-.035em}
-p.sub{max-width:52ch;margin:18px auto 28px;text-align:center;font-size:17px;line-height:1.55;color:var(--mute)}
-.cta-row{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:0 0 56px}.cta-row .btn{margin:0}
-#v-how>.start{text-align:center}
+.v{padding-top:72px}
+#v-analyze>h1,#v-dashboard h1,#v-how>h1{max-width:16ch;margin:0;text-align:left;font-size:clamp(44px,7.5vw,88px);font-weight:800;line-height:1.05;letter-spacing:-.04em}
+p.sub{max-width:46ch;margin:26px 0 34px;text-align:left;font-size:17px;line-height:1.55;color:var(--mute)}
+.cta-row{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:12px;margin:0 0 72px}.cta-row .btn{margin:0}
+#v-how>.start{text-align:left}
 .start{font-size:clamp(24px,3vw,30px);font-weight:750;letter-spacing:-.02em;margin:0 0 16px}
 /* panels */
 .card{background:var(--card);border:1px solid var(--box);border-radius:var(--r);padding:26px 28px;margin-bottom:16px}
-.workspace{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;background:var(--card);border:1px solid var(--box);border-radius:28px;overflow:hidden}
+.workspace{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;background:var(--card);border:1px solid var(--box);border-radius:20px;overflow:hidden}
 .workspace>.card{background:none;border:0;border-radius:0;padding:34px;margin:0;min-width:0;box-shadow:none}
 .workspace>.card+.card{background:#121315}
 .workspace>.card:nth-child(2){display:flex;flex-direction:column}
@@ -79,6 +92,11 @@ p.sub{max-width:52ch;margin:18px auto 28px;text-align:center;font-size:17px;line
 .chip:hover{background:var(--raise);border-color:#454a52}
 .chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
 #sports.chips.list{max-height:210px;min-height:75px;overflow-y:auto;align-content:flex-start;padding:10px;background:var(--bg);border:1px solid var(--box);border-radius:16px;scrollbar-color:#454a52 var(--bg)}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.cat{min-height:30px;padding:3px 12px;background:none;border:1px solid var(--line);border-radius:var(--pill);color:var(--mute);font:inherit;font-size:13px;font-weight:550;cursor:pointer}
+.cat:hover{background:var(--raise);color:var(--ink)}
+.cat[aria-pressed="true"]{border-color:var(--acc);color:var(--acc-text)}
+.cats.off .cat{opacity:.45}
 #sports .chip{flex:0 0 auto;max-width:100%;overflow-wrap:anywhere}
 #sports .chip[aria-pressed="true"]{box-shadow:var(--glow)}
 input[type=search],input[type=text],textarea{width:100%;margin-top:10px;padding:11px 13px;background:var(--bg);color:var(--ink);border:1px solid var(--box);border-radius:var(--rc);font:inherit;font-size:15px}
@@ -141,8 +159,8 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px
 .feedback-status{margin:10px 0 0;font-size:14px;color:var(--acc-text)}
 .feedback-thanks{margin:0;font-size:18px;font-weight:650}
 /* dashboard */
-.dashboard-head{margin:0 0 36px;text-align:center}
-.dashboard-head .sub{margin:14px auto 0}
+.dashboard-head{margin:0 0 44px}
+.dashboard-head .sub{margin:20px 0 0}
 .dashboard-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0 0 16px;border:1px solid var(--box);border-radius:var(--r);overflow:hidden;box-shadow:none;animation:cfade .6s ease backwards}
 .dashboard-stats .card{margin:0;padding:36px 22px;border:0;border-radius:0;text-align:center;box-shadow:none}
 .dashboard-stats .card:nth-child(even){background:#121315}
@@ -165,11 +183,11 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px
 .dashboard-trash{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:var(--rc);background:none;color:var(--acc-text);cursor:pointer}
 .dashboard-trash:hover{background:var(--raise)}.dashboard-trash:disabled{opacity:.5;cursor:wait}
 /* about */
-#v-how{max-width:960px;margin:0 auto}
-.about{margin:0 auto 56px;text-align:center}
-.about p{max-width:62ch;margin:0 auto 14px!important;font-size:17px;line-height:1.7;color:#cfcdc8}
+#v-how{max-width:960px;margin:0}
+.about{margin:0 0 56px;text-align:left}
+.about p{max-width:62ch;margin:0 0 14px!important;font-size:17px;line-height:1.7;color:#cfcdc8}
 .steps{counter-reset:s;display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:8px}
-.steps>p.start{grid-column:1/-1;margin:0;text-align:center}
+.steps>p.start{grid-column:1/-1;margin:0}
 .steps>.card{margin:0;padding:26px}
 .steps>.card:last-child{grid-column:1/-1}
 .steps>.card h2{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:18px}
@@ -186,8 +204,17 @@ main>p.note{margin-left:auto;margin-right:auto;text-align:center}
 .v:not(.hide){animation:vfade .35s ease backwards}
 .dashboard-stats>.card.rv{opacity:1;transform:none;transition:none}
 #out>.card,#plan>.card{animation:cfade .5s ease backwards}
-.chip,.tabs button,.account-button,.dashboard-sport-tabs button{transition:background-color .15s,border-color .15s,color .15s}
-@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.v:not(.hide),#out>.card,#plan>.card{animation:none}.dashboard-stats{animation:none}.chip,.tabs button,.account-button,.dashboard-sport-tabs button{transition:none}}
+.chip,.cat,.tabs button,.account-button,.dashboard-sport-tabs button{transition:background-color .15s,border-color .15s,color .15s}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.v:not(.hide),#out>.card,#plan>.card{animation:none}.dashboard-stats{animation:none}.chip,.cat,.tabs button,.account-button,.dashboard-sport-tabs button{transition:none}}
+@media(min-width:900px){
+ #v-dashboard:not(.hide){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:16px;align-items:stretch}
+ #v-dashboard>*{grid-column:1/-1}
+ #v-dashboard>.dashboard-stats,#v-dashboard>section.card:nth-of-type(1){grid-column:auto}
+ .dashboard-stats{grid-template-columns:repeat(2,1fr);grid-template-rows:1fr 1fr}
+ .dashboard-stats .card{display:flex;flex-direction:column;justify-content:center}
+ .dashboard-stats .card:nth-child(even){background:var(--card)}
+ .dashboard-stats .card:nth-child(2),.dashboard-stats .card:nth-child(3){background:#121315}
+}
 @media(max-width:760px){.dashboard-stats{grid-template-columns:repeat(2,1fr)}.dashboard-stats .card:nth-child(even){background:var(--card)}.dashboard-stats .card:nth-child(2),.dashboard-stats .card:nth-child(3){background:#121315}}
 @media(max-width:680px){
  main{padding:0 18px 56px}
@@ -204,10 +231,12 @@ main>p.note{margin-left:auto;margin-right:auto;text-align:center}
  .dashboard-stats .card{padding:16px}
 }
 @media(max-width:420px){.logo .wm{display:none}.tabs button{padding:10px 6px}}
+@media(max-width:360px){.tabs{overflow-x:auto;padding:26px 20px;margin:-26px -12px}.tabs button{flex:none}}
 @media(prefers-reduced-motion:reduce){.pin{animation:none}.btn,.feedback-star{transition:none}}
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true"><div class="door l"><div class="door-in"><svg viewBox="0 0 160 130" width="120" height="98" aria-hidden="true"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z" fill="#B83B59"/><path d="M12 114L51 99H65L41 114Z" fill="#E66A85"/></svg><span class="intro-wm">AthleScan</span></div></div><div class="door r"><div class="door-in"><svg viewBox="0 0 160 130" width="120" height="98" aria-hidden="true"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z" fill="#B83B59"/><path d="M12 114L51 99H65L41 114Z" fill="#E66A85"/></svg><span class="intro-wm">AthleScan</span></div></div></div>
 <main>
 <div class="top"><button class="logo" onclick="scrollTo({top:0,behavior:'smooth'})" aria-label="AthleScan AI, back to top"><svg viewBox="0 0 160 130" width="36" height="30" aria-hidden="true"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z" fill="#B83B59"/><path d="M12 114L51 99H65L41 114Z" fill="#E66A85"/></svg><span class="wm">AthleScan</span></button><nav class="tabs" aria-label="Sections"><button id="t-analyze" class="on" onclick="tab('analyze')">Analyze</button><button id="t-dashboard" onclick="tab('dashboard')">Dashboard</button><button id="t-how" onclick="tab('how')">About</button></nav><button class="account-button" id="account-toggle" type="button" aria-expanded="false">Account</button></div><div id="account-panel" class="account-panel hide" aria-label="Account"><p id="account-status">Loading account…</p><div class="quota-label">Analyses remaining</div><div id="quota-count">— / 6</div><div id="quota-segments" aria-hidden="true"></div><p id="account-quota" class="muted"></p><button class="btn" id="account-signin" type="button">Sign in with Google</button><button class="btn ghost hide" id="account-signout" type="button">Sign out</button></div>
 <div id="v-analyze" class="v">
@@ -221,7 +250,7 @@ main>p.note{margin-left:auto;margin-right:auto;text-align:center}
 
 <section class="card"><h2>Choose your sport</h2>
 <input type="search" id="q" placeholder="Search sports…" aria-label="Search sports">
-<p class="ref" style="margin:0 0 10px">Search or browse 110+ sports.</p><div class="chips list" id="sports" role="group" aria-label="Sport"></div>
+<p class="ref" style="margin:0 0 10px">Search or browse 110+ sports.</p><div class="cats" id="cats" role="group" aria-label="Sport category"></div><div class="chips list" id="sports" role="group" aria-label="Sport"></div>
 <div id="pick">
 <h2 class="lbl" style="margin-top:22px">Analysis focus (required)</h2>
 <input type="text" id="focus" required aria-required="true" placeholder="Choose a suggestion or enter your technique">
@@ -264,7 +293,9 @@ main>p.note{margin-left:auto;margin-right:auto;text-align:center}
 </div>
 
 <div id="v-how" class="v hide">
-<p class="start about-title">What is AthleScan AI?</p>
+<h1>About Athlescan</h1>
+<p class="sub">Discover how AI-powered technique analysis helps athletes improve their performance across 110+ sports.</p>
+<h2 class="start about-title">What is AthleScan AI?</h2>
 <section class="about"><div class="in">
 <p style="margin:0 0 10px">AthleScan AI is a free, AI-powered sports technique analysis platform designed to help athletes understand, refine, and improve their performance across 110+ sports.</p>
 <p style="margin:0 0 10px">Through AI-powered movement analysis and comparisons with professional technique and established biomechanics, AthleScan delivers personalized feedback, identifies strengths and areas for improvement, and highlights specific corrections directly on video frames.</p>
@@ -311,6 +342,8 @@ var sport="",file=null,sp=document.getElementById("sports");
 function $(i){return document.getElementById(i)}
 var SP="Basketball:Jump shot form,Free throw,Dribbling,Layup footwork,Rebounding,Shot release;Soccer:Shooting/kick technique,Passing,First touch,Dribbling,Crossing,Ball control;Swimming:Freestyle stroke,Backstroke stroke,Breaststroke stroke,Butterfly stroke,Starts,Turns;Water Polo:Throwing/shooting,Eggbeater kick,Passing,Blocking,Receiving,Ball handling;Wrestling:Takedown/shot,Sprawl,Stance,Escape,Mat movement,Balance recovery;Dance:Turns/pirouettes,Jumps/leaps,Posture & lines,Balance,Rhythm,Transitions;Baseball:Batting swing,Pitching delivery,Throwing mechanics,Fielding,Catching,Base running;Softball:Batting swing,Windmill pitch,Throwing,Fielding,Bunting,Catching;Football:Throwing a spiral,Route running,Tackling form,Blocking stance,Catching,Punting;Volleyball:Spike approach,Serve,Setting,Passing platform,Blocking,Digging;Tennis:Forehand,Backhand,Serve,Footwork,Volley,Return of serve;Golf:Driver swing,Putting,Iron contact,Setup posture,Chipping,Pitch shot;Track & Field:Sprint start,Hurdling,Jumping events,Throwing events,Relay exchange,Running form;Running:Stride & posture,Arm swing,Foot strike,Cadence,Cornering,Arm-leg coordination;Gymnastics:Handstand,Cartwheel/round-off,Back handspring,Landing,Routine transitions,Floor routine;Cheerleading:Jumps,Tumbling,Stunt base form,Motions,Arm motions,Dance timing;Diving:Takeoff,Body position,Entry,Approach,Approach rhythm,Entry alignment;Skateboarding:Ollie,Pop shove-it,Pushing,Balance on landing,Manual,Kickturn;Surfing:Pop-up,Stance,Turns,Paddling,Trim,Paddling rhythm;Snowboarding:Turns,Stance,Jumps,Edge control,Traverse,Turn transitions;Skiing:Carving turns,Stance,Pole plant,Moguls,Gliding,Turn transitions;Ice Hockey:Skating stride,Wrist shot,Stopping,Stickhandling,Passing,Receiving;Field Hockey:Hit/drive,Dribble,Push pass,Stance,Receiving,Ball control;Lacrosse:Overhand shot,Cradling,Passing,Dodging,Catching,Ground balls;Rugby:Pass,Tackle form,Ruck body position,Kick,Catching,Running lines;Cricket:Batting stance,Bowling action,Cover drive,Fielding throw,Catching,Batting footwork;Badminton:Smash,Clear,Footwork,Serve,Drop shot,Net play;Table Tennis:Forehand loop,Backhand,Serve,Footwork,Push,Block;Pickleball:Dink,Serve,Volley,Third-shot drop,Return of serve,Court positioning;Boxing:Jab-cross,Stance & guard,Footwork,Defense,Jab-cross timing,Stance & guard alignment;Karate:Front kick,Punch,Stance,Kata form,Front kick timing,Punch alignment;Taekwondo:Roundhouse kick,Side kick,Stance,Spinning kick,Roundhouse kick timing,Side kick alignment;Judo:Throw entry,Grip,Posture,Break-fall,Throw entry timing,Grip alignment;Jiu-Jitsu:Guard,Takedown,Escape,Posture,Guard timing,Takedown alignment;Archery:Stance,Draw,Anchor & release,Follow-through,Stance timing,Draw alignment;Rowing:Catch,Drive,Finish,Recovery,Catch timing,Drive alignment;Cycling:Pedal stroke,Bike fit/posture,Cornering,Climbing position,Pedal stroke timing,Bike fit/posture alignment;Weightlifting:Clean,Snatch,Jerk,Squat,Clean timing,Snatch alignment;Powerlifting:Squat,Bench press,Deadlift,Bracing,Squat timing,Bench press alignment;Fencing:Lunge,En garde,Parry-riposte,Footwork,Lunge timing,En garde alignment;Rock Climbing:Footwork,Hip positioning,Dyno/dynamic move,Body tension,Footwork timing,Hip positioning alignment;Figure Skating:Jumps,Spins,Edges,Posture,Jumps timing,Spins alignment;Handball:Jump shot,Passing,Goalkeeping,Footwork,Jump shot timing,Passing alignment;Ultimate Frisbee:Backhand throw,Forehand throw,Cutting,Layout,Backhand throw timing,Forehand throw alignment;Bowling:Approach,Release,Arm swing,Spare shooting,Approach timing,Release alignment;Squash:Forehand drive,Backhand,Lunge,Serve,Forehand drive timing,Backhand alignment;Horseback Riding:Seat & posture,Jumping position,Hand position,Heels down,Seat & posture timing,Jumping position alignment;Triathlon:Swim stroke,Bike position,Run form,Transitions,Swim stroke timing,Bike position alignment;Artistic Swimming:Eggbeater kick,Leg lifts,Body lines,Transitions,Eggbeater kick timing,Leg lifts alignment;Kayaking:Paddle stroke,Torso rotation,Posture,Catch,Paddle stroke timing,Torso rotation alignment;Canoeing:Paddle stroke,Hand position,Posture,J-stroke,Paddle stroke timing,Hand position alignment;Stand-Up Paddleboarding:Stance,Paddle stroke,Balance,Turning,Stance timing,Paddle stroke alignment;Wakeboarding:Stance,Edge cut,Jump takeoff,Landing,Stance timing,Edge cut alignment;Water Skiing:Stance,Pull-up start,Crossing the wake,Turns,Stance timing,Pull-up start alignment;Speed Skating:Push-off,Crouch posture,Corner crossover,Arm swing,Push-off timing,Crouch posture alignment;Roller Skating:Stride,Stopping,Crossovers,Balance,Stride timing,Stopping alignment;Curling:Delivery,Slide,Sweeping,Balance,Delivery timing,Slide alignment;BMX:Pumping,Jumps,Cornering,Landing,Pumping timing,Jumps alignment;Parkour:Vault,Precision jump,Roll landing,Wall run,Vault timing,Precision jump alignment;Calisthenics:Pull-up,Push-up,Handstand push-up,Muscle-up,Pull-up timing,Push-up alignment;CrossFit:Kipping pull-up,Clean,Overhead squat,Box jump,Kipping pull-up timing,Clean alignment;Kettlebell:Swing,Turkish get-up,Clean,Snatch,Swing timing,Turkish get-up alignment;Yoga:Downward dog,Warrior poses,Balance poses,Alignment,Downward dog timing,Warrior poses alignment;Pilates:Core position,Spine alignment,Roll-up,Leg circles,Core position timing,Spine alignment alignment;Ballet:Pliés,Turns,Jumps,Arabesque lines,Pliés timing,Turns alignment;Breakdancing:Toprock,Six-step footwork,Freezes,Power moves,Toprock timing,Six-step footwork alignment;Trampoline:Straight jump,Tuck and pike,Landing,Twisting,Straight jump timing,Tuck and pike alignment;Racquetball:Forehand,Backhand,Serve,Ready position,Forehand timing,Backhand alignment;Padel:Bandeja,Volley,Serve,Wall play,Bandeja timing,Volley alignment;Netball:Shooting,Passing,Footwork,Defending,Shooting timing,Passing alignment;Dodgeball:Throwing,Dodging,Catching,Footwork,Throwing timing,Dodging alignment;Muay Thai:Roundhouse kick,Teep,Clinch posture,Elbow strikes,Roundhouse kick timing,Teep alignment;Kickboxing:Jab-cross,Roundhouse kick,Guard,Footwork,Jab-cross timing,Roundhouse kick alignment;Capoeira:Ginga,Cartwheel (au),Kicks,Dodges,Ginga timing,Cartwheel (au) alignment;Aikido:Posture,Entering movement,Rolling,Throws,Posture timing,Entering movement alignment;Kung Fu:Stances,Strikes,Kicks,Forms,Stances timing,Strikes alignment;Mixed Martial Arts:Stance,Striking,Takedown defense,Ground posture,Stance timing,Striking alignment;Disc Golf:Backhand drive,Forehand,Putting,Run-up,Backhand drive timing,Forehand alignment;Bouldering:Footwork,Body position,Dynamic moves,Grip,Footwork timing,Body position alignment;Jump Rope:Basic jump,Double unders,Posture,Arm position,Basic jump timing,Double unders alignment;Baton Twirling:Spins,Throws,Catching,Posture,Spins timing,Throws alignment;Color Guard:Flag spins,Rifle toss,Posture,Footwork,Flag spins timing,Rifle toss alignment;Sailing:Trimming sails,Body position,Tacking,Steering,Trimming sails timing,Body position alignment;Windsurfing:Stance,Sail control,Tacking,Water starts,Stance timing,Sail control alignment;Kitesurfing:Stance,Kite control,Jumps,Turns,Stance timing,Kite control alignment;Dragon Boat:Paddle stroke,Timing,Posture,Catch,Paddle stroke timing,Timing alignment;Polo:Swing,Seat & balance,Riding position,Stick control,Swing timing,Seat & balance alignment;Bobsled:Push start,Loading,Driving line,Body position,Push start timing,Loading alignment;Luge:Lying position,Steering,Start paddling,Body tension,Lying position timing,Steering alignment;Marching Band:Forward marching,Backward marching,Slides,Horn carriage & snaps,Marking time,Direction changes & transitions;Skeleton:Push start,Head-first position,Steering,Body tension,Push start timing,Head-first position alignment;Biathlon:Skiing technique,Shooting stance,Breathing,Transitions,Skiing technique timing,Shooting stance alignment;Modern Pentathlon:Fencing,Swimming,Riding,Run-shoot form,Fencing timing,Swimming alignment;Obstacle Course Racing:Climbing,Jumping,Running form,Grip,Climbing timing,Jumping alignment;Orienteering:Running form,Terrain footwork,Navigation posture,Pacing,Running form timing,Terrain footwork alignment;Mountaineering:Footwork,Ice axe use,Balance,Pacing,Footwork timing,Ice axe use alignment;Arm Wrestling:Grip,Body position,Hook technique,Leverage,Grip timing,Body position alignment;Billiards:Stance,Bridge hand,Stroke,Follow-through,Stance timing,Bridge hand alignment;Darts:Stance,Grip,Release,Follow-through,Stance timing,Grip alignment;Sport Shooting:Stance,Grip,Trigger control,Follow-through,Stance timing,Grip alignment;Australian Football:Kicking,Handballing,Marking,Tackling form,Kicking timing,Handballing alignment;Gaelic Football:Kicking,Hand passing,Catching,Solo run,Kicking timing,Hand passing alignment;Hurling:Striking,Ground stroke,Catching,Footwork,Striking timing,Ground stroke alignment;Kabaddi:Raiding,Tackling,Footwork,Escapes,Raiding timing,Tackling alignment;Sepak Takraw:Serve,Kicks,Footwork,Balance,Serve timing,Kicks alignment;Tai Chi:Posture,Weight shifting,Flow,Balance,Posture timing,Weight shifting alignment;Aerobics:Posture,Timing,Impact control,Coordination,Posture timing,Timing alignment;Barre:Alignment,Posture,Core engagement,Leg lifts,Alignment timing,Posture alignment;Bodybuilding:Posing,Squat,Pressing,Rowing,Posing timing,Squat alignment;Strongman:Deadlift,Carries,Overhead press,Stone lifting,Deadlift timing,Carries alignment;Pole Fitness:Climbs,Spins,Holds,Inversions,Climbs timing,Spins alignment;Aerial Silks:Climbs,Wraps,Drops,Inversions,Climbs timing,Wraps alignment;Acrobatics:Balances,Tumbling,Transitions,Landings,Balances timing,Tumbling alignment;Motocross:Body position,Jumps,Cornering,Whoops,Body position timing,Jumps alignment;Sumo:Stance,Charge,Footwork,Balance,Stance timing,Charge alignment";
 SP=SP.split(";").map(function(s){var p=s.split(":");return{n:p[0],s:p[1].split(",")}});
+var CATS="Team:Basketball,Soccer,Baseball,Softball,Football,Volleyball,Rugby,Cricket,Handball,Netball,Dodgeball,Australian Football,Gaelic Football,Hurling,Kabaddi,Sepak Takraw,Polo,Ultimate Frisbee,Lacrosse,Field Hockey,Ice Hockey;Racket:Tennis,Badminton,Table Tennis,Pickleball,Squash,Racquetball,Padel;Water:Swimming,Water Polo,Diving,Surfing,Rowing,Artistic Swimming,Kayaking,Canoeing,Stand-Up Paddleboarding,Wakeboarding,Water Skiing,Sailing,Windsurfing,Kitesurfing,Dragon Boat;Combat:Wrestling,Boxing,Karate,Taekwondo,Judo,Jiu-Jitsu,Fencing,Muay Thai,Kickboxing,Capoeira,Aikido,Kung Fu,Mixed Martial Arts,Arm Wrestling,Sumo;Endurance:Track & Field,Running,Cycling,Triathlon,Modern Pentathlon,Obstacle Course Racing,Orienteering;Dance & gym:Gymnastics,Cheerleading,Dance,Ballet,Breakdancing,Trampoline,Baton Twirling,Color Guard,Marching Band,Pole Fitness,Aerial Silks,Acrobatics;Fitness:Weightlifting,Powerlifting,Calisthenics,CrossFit,Kettlebell,Yoga,Pilates,Bodybuilding,Strongman,Aerobics,Barre,Tai Chi,Jump Rope;Winter:Snowboarding,Skiing,Figure Skating,Speed Skating,Curling,Bobsled,Luge,Skeleton,Biathlon;Action:Skateboarding,Roller Skating,BMX,Parkour,Rock Climbing,Bouldering,Mountaineering,Motocross,Horseback Riding;Precision:Golf,Archery,Bowling,Disc Golf,Billiards,Darts,Sport Shooting",CAT={},CATN=[],cat="All";CATS.split(";").forEach(function(g){var p=g.split(":");CATN.push(p[0]);p[1].split(",").forEach(function(n){CAT[n]=p[0]})});
+function drawCats(){var c=$("cats");c.textContent="";["All"].concat(CATN).forEach(function(n){var b=document.createElement("button");b.type="button";b.className="cat";b.textContent=n;b.setAttribute("aria-pressed",n===cat);b.onclick=function(){cat=n;$("sports").scrollTop=0;drawCats();lst()};c.appendChild(b)})}
 var GEN=["Overall technique","Balance & posture","Power / speed","Footwork","Follow-through"];
 var BP="Marching Band,Dance,Ballet,Breakdancing,Gymnastics,Cheerleading,Acrobatics,Trampoline,Diving,Skateboarding,Surfing,Snowboarding,Skiing,Figure Skating,Speed Skating,Roller Skating,Archery,Golf,Bowling,Darts,Billiards,Sport Shooting,Rock Climbing,Bouldering,Yoga,Pilates,Tai Chi,Barre,Horseback Riding,Polo,Stand-Up Paddleboarding,Wakeboarding,Water Skiing,Windsurfing,Kitesurfing,Sailing,Weightlifting,Powerlifting,Strongman,Bodybuilding,Rowing,Running,Track & Field,Cycling,BMX,Motocross,Parkour,Calisthenics,Kettlebell,Capoeira,Aikido,Judo,Karate,Taekwondo,Kung Fu,Fencing,Aerial Silks,Pole Fitness,Curling,Skeleton,Luge,Mountaineering,Disc Golf,Baton Twirling,Color Guard,Jump Rope,Aerobics".split(",");
 function refFor(s){var k=Object.keys(REF).filter(function(k){return k.toLowerCase().indexOf(s.toLowerCase())===0})[0];return k?REF[k]:null}
@@ -335,13 +368,13 @@ $("account-signout").onclick=async function(){if(window.athleFirebase)await wind
 function initFirebaseAuth(){var f=window.athleFirebase;if(!f)return;f.onAuthStateChanged(f.auth,function(user){authUser=user;authReady=true;quotaRemaining=null;quotaRetryAt=null;upd();refreshQuota()},function(error){authReady=false;$("account-status").textContent=error.message;upd()})}
 if(window.athleFirebase)initFirebaseAuth();else window.addEventListener("athle-firebase-ready",initFirebaseAuth,{once:true});
 async function refreshQuota(){try{var data=await apiTask({task:"status"});quotaRemaining=data.remaining;quotaRetryAt=data.retryAt&&data.remaining===0?data.retryAt:null;upd()}catch(e){console.warn("Could not refresh quota:",e);$("account-quota").textContent="Could not check usage. Try again later."}}
-function lst(){var q=$("q").value.trim().toLowerCase();sp.textContent="";var m=SP.filter(function(x){return x.n.toLowerCase().indexOf(q)>-1}),ex=false;
+function lst(){var q=$("q").value.trim().toLowerCase();$("cats").classList.toggle("off",!!q);sp.textContent="";var m=SP.filter(function(x){return x.n.toLowerCase().indexOf(q)>-1&&(q||cat==="All"||CAT[x.n]===cat)}),ex=false;
 m.forEach(function(x){if(x.n.toLowerCase()===q)ex=true;var b=document.createElement("button");b.className="chip";b.textContent=x.n;b.setAttribute("aria-pressed",x.n===sport);b.onclick=function(){choose(x.n,x.s)};sp.appendChild(b)});
 if(q&&!ex){var c=document.createElement("button");c.className="chip s";var nm=$("q").value.trim();c.textContent="Use “"+nm+"” as my sport";c.onclick=function(){choose(nm,GEN)};sp.appendChild(c)}}
 function choose(n,s){sport=n;$("suggestion-label").textContent="Suggestions – tap one:";$("focus").value="";lst();var g=$("sugg");g.textContent="";s.forEach(function(t){var b=document.createElement("button");b.className="chip s";b.textContent=t;b.onclick=function(){$("focus").value=t;upd()};g.appendChild(b)});
 var r=$("ref"),ex=SP.filter(function(x){return x.n===n})[0];r.textContent="";var b=document.createElement("b");b.textContent="Pro mechanics we compare against:";r.appendChild(b);r.appendChild(document.createTextNode(" AthleScan AI first identifies the specific action in your clip"+(ex?" (for "+n+", that could be "+ex.s.slice(0,3).join(", ")+")":"")+". It then compares your body position, timing and sequencing to how pros perform that exact action, not just the sport in general."));
 upd()}
-$("focus").oninput=upd;$("q").oninput=lst;lst();upd();
+$("focus").oninput=upd;$("q").oninput=lst;drawCats();lst();upd();
 $("file").onchange=function(e){file=e.target.files[0];if(!file)return;var v=$("vid");v.src=URL.createObjectURL(file);v.classList.remove("hide");$("rm").classList.remove("hide");upd();
 v.onloadedmetadata=function(){var d=v.duration||0;if(!d)return;var a=$("t0"),b=$("t1");a.max=b.max=d;a.value=0;b.value=Math.min(d,30);window.T0=0;window.T1=+b.value;lab();$("trim").classList.remove("hide")}};
 function lab(){$("t0v").textContent=(+$("t0").value).toFixed(1)+"s";$("t1v").textContent=(+$("t1").value).toFixed(1)+"s"}
