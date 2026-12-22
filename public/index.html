@@ -732,11 +732,18 @@ io=io||new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
 rvAll();
 </script>
 <script>
-(function(){var g=document.querySelector(".sport-grid");if(!g||matchMedia("(prefers-reduced-motion:reduce)").matches)return;var hold=false;
-["mouseenter","touchstart","focusin"].forEach(function(e){g.addEventListener(e,function(){hold=true},{passive:true})});
-["mouseleave","touchend","focusout"].forEach(function(e){g.addEventListener(e,function(){hold=false},{passive:true})});
-setInterval(function(){if(hold||document.hidden||g.offsetParent===null||!g.children.length)return;var w=g.children[0].getBoundingClientRect().width;
-if(g.scrollLeft+g.clientWidth>=g.scrollWidth-4)g.scrollTo({left:0,behavior:"smooth"});else g.scrollBy({left:w,behavior:"smooth"})},5000)})();
+(function(){var g=document.querySelector(".sport-grid");if(!g||matchMedia("(prefers-reduced-motion:reduce)").matches)return;var timer=null,scrollEndTimer=null;
+function scheduleNext(){clearTimeout(timer);timer=setTimeout(function(){if(document.hidden||g.offsetParent===null||!g.children.length){scheduleNext();return}var w=g.children[0].getBoundingClientRect().width;
+if(g.scrollLeft+g.clientWidth>=g.scrollWidth-4)g.scrollTo({left:0,behavior:"smooth"});else g.scrollBy({left:w,behavior:"smooth"});
+// Restart the full five-second wait after the slide finishes.
+scheduleNext();
+},5000)}
+// Any manual or automatic movement restarts the five-second countdown.
+g.addEventListener("scroll",function(){clearTimeout(scrollEndTimer);clearTimeout(timer);scrollEndTimer=setTimeout(scheduleNext,180)},{passive:true});
+["touchstart","pointerdown","wheel","keydown"].forEach(function(e){g.addEventListener(e,function(){clearTimeout(timer);clearTimeout(scrollEndTimer)},{passive:true})});
+["touchend","pointerup","pointercancel","keyup"].forEach(function(e){g.addEventListener(e,function(){clearTimeout(scrollEndTimer);scrollEndTimer=setTimeout(scheduleNext,180)},{passive:true})});
+document.addEventListener("visibilitychange",function(){clearTimeout(timer);if(!document.hidden)scheduleNext()});
+scheduleNext()})();
 </script>
 </body>
 </html>
