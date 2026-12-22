@@ -279,6 +279,49 @@ main>p.note{margin-left:auto;margin-right:auto;text-align:center}
  main:has(#v-home:not(.hide)){box-sizing:border-box}
  #v-home:not(.hide){margin-bottom:0}
 }
+
+
+/* Phone landscape: use the same two-column landing layout as desktop/tablet. */
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 600px){
+ main:has(#v-home:not(.hide)){
+  display:flex;flex-direction:column;min-height:100vh;min-height:100svh;
+  padding:0 28px 0;
+ }
+ main:has(#v-home:not(.hide))>.top{flex-shrink:0}
+ .top{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;
+  width:100vw;margin-left:calc(50% - 50vw);
+  padding:8px max(20px,calc(50vw - 532px));
+ }
+ .logo{gap:8px}
+ .logo svg{width:34px;height:28px}
+ .logo .wm{display:inline;font-size:17px}
+ .tabs{margin:0;overflow:visible}
+ .tabs button{font-size:14px;padding:7px 12px;min-height:36px}
+ .account-button{padding:8px 11px;font-size:13px}
+ #v-home:not(.hide){
+  flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+  grid-template-rows:minmax(0,1fr);column-gap:clamp(18px,3vw,32px);row-gap:0;
+  align-items:stretch;align-content:stretch;padding:0;margin:0 0 0;
+ }
+ #v-home .hero-text{grid-column:1;grid-row:1;align-self:center;min-width:0}
+ #v-home h1{font-size:clamp(34px,5.2vw,58px);line-height:1.02}
+ #v-home p.sub{font-size:15px;line-height:1.45;margin:14px 0 18px}
+ #v-home .cta-row{gap:8px;margin:0}
+ #v-home .cta-row .btn{padding:10px 16px;font-size:14px;min-height:40px}
+ #v-home .sport-grid{
+  grid-column:2;grid-row:1;width:calc(100% + 28px);margin-left:0;min-width:0;
+  align-self:stretch;position:relative;contain:size;min-height:0;align-items:stretch;
+  scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 clamp(36px,6vw,72px));
+  mask-image:linear-gradient(to right,transparent 0%,#000 clamp(36px,6vw,72px));
+ }
+ #v-home .sport-grid::-webkit-scrollbar{display:none}
+ #v-home .sport-tile{height:100%;min-height:0;aspect-ratio:auto}
+ #v-home .sport-tile img:not(.sport-backdrop){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+ #v-home .home-credit{display:none}
+ #v-home:not(.hide)~.footer-credit{display:none}
+}
+
 </style>
 </head>
 <body>
