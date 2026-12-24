@@ -431,6 +431,16 @@ body .top .logo .wm{display:inline}
 body .top .logo{display:flex;align-items:center;gap:8px}
 body .top .logo .wm{display:inline;white-space:nowrap}
 @media(max-width:760px),(max-height:500px) and (pointer:coarse){body .top .logo .wm{font-size:22px}}
+:root{--head:"Exo 2",system-ui,sans-serif}
+body h1,body h2,body h3,body b,body strong,body .start,body .dashboard-number,body .score .n,body .stats b{font-family:"Exo 2",system-ui,sans-serif}
+body #v-home h1,body #v-analyze>h1,body #v-dashboard h1,body #v-how>h1{font-family:"Inter",system-ui,sans-serif}
+body #v-home .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;border:0;padding:0;margin-top:36px}
+body #v-home .stats div{border:0;border-top:3px solid #e0202f;padding:12px 0 0;text-transform:uppercase;letter-spacing:.12em;font-size:11.5px;line-height:1.4;color:var(--mute);transform:none}
+body #v-home .stats b{font-family:"Saira","Exo 2",sans-serif;font-style:italic;font-weight:800;font-size:clamp(28px,3vw,40px);line-height:1.1;letter-spacing:0;color:#fff;margin-bottom:2px}
+body #v-home .stats div,body #v-home .stats b{font-family:"Exo 2",system-ui,sans-serif;font-style:normal;font-weight:400}
+body #v-home .stats b{letter-spacing:-.01em;text-transform:uppercase}
+body #v-home .stats{gap:0}
+body #v-home .stats div{border-top:2px solid #b52a32;padding-right:12px}
 </style>
 </head>
 <body>
