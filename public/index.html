@@ -774,7 +774,7 @@ async function loadDashboard(){
   catch(error){message.textContent=cleanErr(error.message||"Could not load dashboard.");return}
   var scores=rows.map(function(x){return Number(x.score)}).filter(function(x){return Number.isFinite(x)&&x>=0&&x<=100});
   $("db-total").textContent=rows.length;
-  $("db-average").textContent=scores.length?Math.round(scores.reduce(function(a,b){return a+b},0)/scores.length)+"/100":"—";
+  $("db-average").textContent=scores.length?Math.round(scores.reduce(function(a,b){return a+b},0)/scores.length):"—";
   var counts={};rows.forEach(function(x){if(x.sport)counts[x.sport]=(counts[x.sport]||0)+1});
   $("db-sports").textContent=Object.keys(counts).length;
   var top=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a]})[0];$("db-top").textContent=top||"—";
