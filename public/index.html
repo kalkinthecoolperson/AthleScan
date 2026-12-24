@@ -426,6 +426,11 @@ body .steps>section.card:nth-of-type(even){background:#38070c}
 }
 body .steps>section.card:nth-of-type(n){background:var(--card)}
 body .card,body .workspace,body .workspace>.card,body .workspace>.card+.card,body .dashboard-stats,body .dashboard-stats .card,body .steps>.card,body .about,body .about .in{border:0;box-shadow:none}
+body .top .logo .wm{display:inline}
+@media(max-width:560px){body .top .logo{gap:8px}body .top .logo .wm{font-size:22px}}
+body .top .logo{display:flex;align-items:center;gap:8px}
+body .top .logo .wm{display:inline;white-space:nowrap}
+@media(max-width:760px),(max-height:500px) and (pointer:coarse){body .top .logo .wm{font-size:22px}}
 </style>
 </head>
 <body>
