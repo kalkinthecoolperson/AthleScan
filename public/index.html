@@ -22,7 +22,7 @@
 <meta property="og:description" content="Upload a short clip in any sport and get AI feedback on your form, compared to pro mechanics, across 110+ sports.">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"AthleScan AI","applicationCategory":"SportsApplication","operatingSystem":"Any","description":"AI-powered sports technique analysis. Upload a short clip and get feedback on your form compared to pro mechanics across more than 110 sports.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"creator":{"@type":"Person","name":"Kalkin Deshpande"}}</script>
-<link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+<link rel="icon" type="image/x-icon" href="/favicon.ico?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,600..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0f1012;--card:#17181b;--raise:#1f2125;--line:#2d3035;--box:#a8334f;--ink:#ecebe8;--mute:#8f949b;--acc:#cf3f64;--acc-text:#ee6f8d;--warn:#d58b53;--mid:#d5ad63;--bad:#f06470;--r:16px;--rc:12px;--pill:999px;--halo:0 0 34px rgba(207,63,100,.17);--glow:0 0 26px rgba(207,63,100,.45);--head:"Archivo",system-ui,sans-serif}
@@ -332,14 +332,102 @@ main>p.note{margin-left:auto;margin-right:auto;text-align:center}
 @media(max-width:380px){.top{padding:8px 8px}.tabs{gap:0}.tabs button{font-size:12px;padding:8px 4px}.account-button{padding:7px 7px;font-size:12px}.logo svg{width:24px;height:20px}}
 @media(max-width:335px){.tabs button{font-size:11px;padding:8px 3px}.account-button{padding:6px 6px;font-size:11px}.logo svg{width:22px;height:18px}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@1,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="maroon-theme">
+:root{--bg:#34060c;--card:#4a0c13;--raise:#5a1d24;--line:#6b2b33;--box:#8d3a41;--ink:#fff;--mute:#d9b9bc;--acc:#9b1c1f;--acc-text:#ffa3a8;--brand:#9b1c1f}
+html{background:#2b040a}
+body{background:linear-gradient(115deg,#4a070d,#34060c 55%,#260309) fixed;color:var(--ink)}
+.announce{width:100vw;margin-left:calc(50% - 50vw);background:var(--brand);color:#fff;text-align:center;font-size:13px;padding:10px 16px}
+body .top{display:grid;grid-template-columns:1fr auto 1fr;grid-template-areas:"tabs logo account";align-items:center;gap:12px;background:#fff;border-bottom:1px solid #ddd;padding-top:14px;padding-bottom:14px}
+body .top .logo{grid-area:logo;justify-self:center;color:var(--brand)}
+body .top .logo .wm{font-size:26px;color:var(--brand)}
+body .top .tabs{grid-area:tabs;justify-self:start;position:static;transform:none;margin:0}
+body .top .account-button{grid-area:account;justify-self:end;color:var(--brand);border-color:var(--brand)}
+body .top .account-button:hover{background:#f8e9ea}
+body .tabs button{color:#5c3438;box-shadow:none}
+body .tabs button:hover{color:var(--brand)}
+body .tabs button.on{background:var(--brand);color:#fff;box-shadow:none}
+body #v-home h1,body #v-analyze>h1,body #v-dashboard h1,body #v-how>h1{text-transform:uppercase;font-weight:500;letter-spacing:-.01em;line-height:1.1}
+body #v-home h1{font-size:clamp(36px,4.6vw,58px)}
+body .card{background:var(--card);border-color:var(--line);border-radius:10px}
+body .btn:not(.ghost):not(:disabled){background:var(--brand);border-color:var(--brand);color:#fff;border-radius:999px;box-shadow:none}
+body .btn:not(.ghost):hover:not(:disabled){background:#b52327}
+body .btn.ghost{background:transparent;border-color:transparent;color:#fff;text-decoration:underline;text-underline-offset:4px}
+body #v-report>.btn.ghost,body .account-panel .btn.ghost,body #out>.btn.ghost{border-color:var(--box);text-decoration:none}
+body .dashboard-stats .card,body .steps>.card{background:var(--raise)}
+body .account-panel{background:var(--card)}
+.stats{display:flex;margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
+.stats div{padding:0 22px;border-left:1px solid var(--line);font-size:12px;color:var(--mute)}
+.stats div:first-child{padding-left:0;border:0}
+.stats b{display:block;font-size:20px;color:#fff}
+@media(min-width:900px){
+body #v-home .sport-grid{width:100%;margin:32px 0;min-height:380px;background:var(--card);border:14px solid var(--card);border-radius:10px;padding:0}
+}
+@media(max-width:760px){
+body .top{grid-template-columns:1fr auto;grid-template-areas:"logo account" "tabs tabs";padding:10px 16px;row-gap:8px}
+body .top .logo{justify-self:start}
+body .top .tabs{justify-self:center}
+}
+
+:root{--head:"Inter",system-ui,sans-serif;--mono:"Inter",system-ui,sans-serif}
+body,body input,body textarea,body button{font-family:"Inter",system-ui,-apple-system,sans-serif}
+body h1,body h2,body h3,body .start,body .dashboard-number,body .score .n,body .stats b{font-family:var(--head)}
+body #v-home h1,body #v-analyze>h1,body #v-dashboard h1,body #v-how>h1{font-weight:400;letter-spacing:-.01em}
+body h2,body h3{font-weight:500}
+body .btn,body .tag,body .announce+.top .account-button{font-family:"Inter",system-ui,sans-serif;letter-spacing:0}
+body .btn{font-weight:700;text-transform:uppercase;font-size:13px}
+body .logo .wm{font-family:"Merriweather",Georgia,serif;font-weight:400;letter-spacing:0}
+body .workspace>.card+.card{background:#38070c}
+body .workspace .drop{background:#2a0408;border-color:#b0525a}
+body .workspace .drop:hover{background:#340609}
+body .dashboard-stats .card:nth-child(n){background:var(--card)}
+body .dashboard-stats .card:nth-child(2),body .dashboard-stats .card:nth-child(3){background:#38070c}
+@media (orientation:landscape) and (min-width:600px){
+body #v-home:not(.hide){padding-top:0;margin-top:0}
+body #v-home .sport-grid{grid-row:1 / -1;align-self:stretch;margin-top:0;border-top:0;border-right:0;border-radius:0 0 0 10px;width:100%;margin-right:0}
+}
+@media (orientation:portrait),(orientation:landscape) and (max-height:500px) and (pointer:coarse){
+body #v-home:not(.hide){grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;row-gap:24px;align-content:start;padding-top:0}
+body #v-home .sport-grid{grid-column:1;grid-row:1;width:100vw;margin:0 0 0 calc(50% - 50vw);height:42vh;min-height:220px;border:0;border-radius:0;-webkit-mask-image:none;mask-image:none}
+body #v-home .sport-tile{height:100%}
+body #v-home .hero-text{grid-column:1;grid-row:2}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:600px) and (pointer:coarse){
+body #v-home .sport-grid{margin-left:calc(-1 * clamp(28px,8.4vw,155px));height:60vh}
+}
+@media (orientation:landscape) and (min-width:600px){
+body #v-home:not(.hide){padding-bottom:0}
+body #v-home .cta-row{justify-content:center}
+body #v-home .sport-grid{margin-bottom:0;border:0;border-radius:0;align-self:stretch}
+}
+body .top .logo .wm{font-family:"Saira","Inter",sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+body,body input,body textarea,body button,body p,body li,body label,body small,body .btn,body .tag,body .announce+.top .account-button,body .top .account-button{font-family:"Hanken Grotesk",system-ui,sans-serif}
+body{font-size:17.5px}
+body .ref,body .ref b{font-size:15.5px}
+body .note,body .tag{font-size:14px}
+body h2.lbl{font-size:15.5px}
+body .chip,body .cat{font-size:15.5px}
+body .tabs button{font-size:16px}
+body .top .account-button{font-size:15px}
+body .btn,body #v-home .cta-row .btn{font-size:15px}
+body .stats div{font-size:13.5px}
+body p.sub,body #v-home p.sub{font-size:18px}
+body input[type=search],body input[type=text],body textarea{font-size:17px}
+body .drop small{font-size:15px}
+@media(max-width:760px){body .tabs button{font-size:15px}body p.sub,body #v-home p.sub{font-size:16.5px}}
+body .top .logo .wm{color:#c8101f}
+</style>
 </head>
 <body>
 <main>
-<div class="top"><button class="logo" onclick="tab('home')" aria-label="AthleScan AI, home"><svg viewBox="0 0 160 130" width="36" height="30" aria-hidden="true"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z" fill="#B83B59"/><path d="M12 114L51 99H65L41 114Z" fill="#E66A85"/></svg><span class="wm">AthleScan</span></button><nav class="tabs" aria-label="Sections"><button id="t-analyze" onclick="tab('analyze')">Analyze</button><button id="t-dashboard" onclick="tab('dashboard')">Dashboard</button><button id="t-how" onclick="tab('how')">About</button></nav><button class="account-button" id="account-toggle" type="button" aria-expanded="false">Account</button></div><div id="account-panel" class="account-panel hide" aria-label="Account"><p id="account-status">Loading account…</p><div class="quota-label">Analyses remaining</div><div id="quota-count">— / 6</div><div id="quota-segments" aria-hidden="true"></div><p id="account-quota" class="muted"></p><button class="btn" id="account-signin" type="button">Sign in with Google</button><button class="btn ghost hide" id="account-signout" type="button">Sign out</button></div>
+<div class="top"><button class="logo" onclick="tab('home')" aria-label="AthleScan AI, home"><svg viewBox="0 0 160 130" width="36" height="30" aria-hidden="true"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z" fill="#C8101F"/><path d="M12 114L51 99H65L41 114Z" fill="#F03A45"/></svg><span class="wm">AthleScan</span></button><nav class="tabs" aria-label="Sections"><button id="t-analyze" onclick="tab('analyze')">Analyze</button><button id="t-dashboard" onclick="tab('dashboard')">Dashboard</button><button id="t-how" onclick="tab('how')">About</button></nav><button class="account-button" id="account-toggle" type="button" aria-expanded="false">Account</button></div><div id="account-panel" class="account-panel hide" aria-label="Account"><p id="account-status">Loading account…</p><div class="quota-label">Analyses remaining</div><div id="quota-count">— / 6</div><div id="quota-segments" aria-hidden="true"></div><p id="account-quota" class="muted"></p><button class="btn" id="account-signin" type="button">Sign in with Google</button><button class="btn ghost hide" id="account-signout" type="button">Sign out</button></div>
 <div id="v-home" class="v">
 <div class="hero-text"><h1>Analyze your technique.</h1>
 <p class="sub">Upload a short clip in any sport. Get feedback on your form and see how it compares to pro mechanics for free.</p>
 <div class="cta-row"><button class="btn" type="button" onclick="tab('analyze')">Start analyzing</button><button class="btn ghost" type="button" onclick="tab('how')">How it works</button></div>
+<div class="stats"><div><b>110+</b>sports</div><div><b>12</b>frames per analysis</div><div><b>5-day</b>practice plan</div></div>
 <p class="note home-credit">Created by Kalkin Deshpande, 2026</p>
 </div>
 <div class="sport-grid" tabindex="0" role="region" aria-label="Sports photo gallery"><figure class="sport-tile"><img style="object-position:50% 50%" src="images/basketball.webp" alt="Basketball" decoding="async" loading="eager"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/tennis.webp" alt="Tennis" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:23% 50%" src="images/soccer.webp" alt="Soccer" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/swimming.webp" alt="Swimming" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/golf.webp" alt="Golf" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/hockey.webp" alt="Hockey" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/volleyball.webp" alt="Volleyball" decoding="async" loading="lazy"></figure></div>
