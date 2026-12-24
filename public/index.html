@@ -418,6 +418,12 @@ body input[type=search],body input[type=text],body textarea{font-size:17px}
 body .drop small{font-size:15px}
 @media(max-width:760px){body .tabs button{font-size:15px}body p.sub,body #v-home p.sub{font-size:16.5px}}
 body .top .logo .wm{color:#c8101f}
+body .steps>.card{background:var(--card)}
+body .steps>section.card:nth-of-type(2),body .steps>section.card:nth-of-type(3){background:#38070c}
+@media(max-width:760px){
+body .steps>section.card:nth-of-type(n){background:var(--card)}
+body .steps>section.card:nth-of-type(even){background:#38070c}
+}
 </style>
 </head>
 <body>
