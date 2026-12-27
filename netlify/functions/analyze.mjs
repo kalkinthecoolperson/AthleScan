@@ -569,7 +569,7 @@ export default async (request) => {
             frame: { type: "INTEGER" },
             timestamp: { type: "STRING" },
             evidence: { type: "STRING" },
-            visibility: { type: "STRING" },
+            visibility: { type: "STRING", enum: ["clear", "uncertain"] },
             x: {
               type: "NUMBER",
               nullable: true,
@@ -594,8 +594,8 @@ export default async (request) => {
             criterion: { type: "STRING" },
             fix: { type: "STRING" },
             drill: { type: "STRING" },
-            severity: { type: "STRING" },
-            confidence: { type: "STRING" }
+            severity: { type: "STRING", enum: ["high", "medium", "low"] },
+            confidence: { type: "STRING", enum: ["high", "medium", "low"] }
           }
         }
       }
@@ -785,6 +785,21 @@ export default async (request) => {
   }
 }
       const fixDiagnostics = [];
+      // Accept harmless wording differences such as "High" or "1.23s".
+      for (const f of rawFixes) {
+        if (!f || typeof f !== "object") continue;
+        for (const key of ["confidence", "visibility", "severity"]) {
+          if (typeof f[key] === "string") f[key] = f[key].trim().toLowerCase();
+        }
+        const shown = Number(frameTimes[f.frame - 1]);
+        // The frame number decides the time; a mistyped timestamp no longer drops the fix.
+        if (Number.isFinite(shown)) {
+          if (Math.abs(parseFloat(f.timestamp) - shown) > 0.05) {
+            console.warn("[AthleScan timestamp corrected]", { frame: f.frame, sent: f.timestamp, actual: shown });
+          }
+          f.timestamp = frameTimes[f.frame - 1];
+        }
+      }
       const coordinateStatus = (value) => {
   if (value === undefined) return "missing";
   if (value === null) return "null";
