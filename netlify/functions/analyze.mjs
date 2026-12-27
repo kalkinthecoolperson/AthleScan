@@ -10,7 +10,7 @@ export default async (request) => {
     return json({ error: "The request was not valid JSON." }, 400);
   }
 
-  const { task, prompt, images, frameTimes, frameNotes, reservationId, rating, sport, result } = body || {};
+  const { task, prompt, images, frameTimes, frameNotes, framesStamped, reservationId, rating, sport, result } = body || {};
   const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const firebaseProject = "athlescan-auth";
@@ -426,7 +426,14 @@ export default async (request) => {
       "Then write one fix for every check marked fault, up to 5. Most clips from developing athletes have 3 to 5 things worth improving, so do not stop at the most obvious one. Include moderate and minor refinements as well as major faults, and rate their faultSize honestly. " +
       "Medium confidence is acceptable when the evidence is visible in the frame. Keep each fix distinct: do not split one problem into several or repeat it in different words. " +
       "If the technique really is sound or the view is too limited, return fewer fixes, or none. Never invent a fault to reach a number. " +
-      "Keep each text field to one or two short sentences."
+      "Keep each text field to one or two short sentences. " +
+      "FRAME RULES. " +
+      (framesStamped === true
+        ? "Each image has its frame number printed in a black box in the top-left corner, such as F7. That printed number is the only correct frame number. The box is a label, not part of the scene. "
+        : "The frame number is the one in the text label directly before each image. ") +
+      "For each fix, describe the fault first, then list in candidateFrames every frame where it is visible, then set frame to the single one that shows it most clearly: the affected body part unobstructed, in focus, and at the moment in the movement when the fault happens. " +
+      "Look at that exact image again before answering. The evidence, timestamp, x and y must all describe that same image. Do not default to the first or middle frame, and do not reuse one frame for several fixes unless it really is the clearest for each. " +
+      "In phases, list frames in increasing order, use each frame once, and describe only what that image shows."
     });
 
     if (
@@ -627,13 +634,22 @@ export default async (request) => {
         maxItems: 5,
         items: {
           type: "OBJECT",
+          // Describe the fault first and choose its frame afterwards.
+          propertyOrdering: [
+            "area", "issue", "evidence", "bodyPart", "candidateFrames",
+            "frame", "timestamp", "visibility", "x", "y",
+            "criterion", "fix", "drill", "componentImportance",
+            "faultSize", "severity", "confidence"
+          ],
           required: [
+            "candidateFrames",
             "frame", "timestamp", "evidence",
             "visibility", "x", "y", "area",
             "issue", "criterion", "fix", "drill", "bodyPart", "componentImportance", "faultSize",
             "severity", "confidence"
           ],
           properties: {
+            candidateFrames: { type: "ARRAY", items: { type: "INTEGER" } },
             frame: { type: "INTEGER" },
             timestamp: { type: "STRING" },
             evidence: { type: "STRING" },
@@ -855,6 +871,51 @@ export default async (request) => {
   }
 }
       const fixDiagnostics = [];
+
+      // Frame number, timestamp and candidate list should all point to one image.
+      // When they disagree, settle it only if two of the three agree.
+      const validFrame = (n) => Number.isInteger(n) && n >= 1 && n <= images.length;
+      function assignFrame(f) {
+        const sent = parseFloat(f.timestamp);
+        const listed = (Array.isArray(f.candidateFrames) ? f.candidateFrames : []).filter(validFrame);
+        delete f.candidateFrames;
+
+        let byTime = null;
+        if (Number.isFinite(sent)) {
+          let gap = 0.03;
+          frameTimes.forEach((t, i) => {
+            const d = Math.abs(Number(t) - sent);
+            if (d < gap) { gap = d; byTime = i + 1; }
+          });
+        }
+
+        const original = f.frame;
+        let circleSafe = true;
+        if (!validFrame(f.frame)) {
+          if (byTime && (!listed.length || listed.includes(byTime))) f.frame = byTime;
+        } else if (byTime && byTime !== f.frame) {
+          const frameListed = listed.includes(f.frame);
+          const timeListed = listed.includes(byTime);
+          if (timeListed && !frameListed) f.frame = byTime;
+          else if (frameListed === timeListed) circleSafe = false;
+        }
+
+        if (!validFrame(f.frame)) return;
+        if (!circleSafe) { f.x = null; f.y = null; f.bodyPart = "other"; }
+        if (original !== f.frame || !circleSafe) {
+          console.info("[AthleScan frame check]", JSON.stringify({
+            original, timestamp: f.timestamp, listed, used: f.frame, circle: circleSafe
+          }));
+        }
+        f.timestamp = frameTimes[f.frame - 1];
+      }
+
+      // Keep the movement breakdown in the order it happened, one entry per frame.
+      const seenPhases = new Set();
+      parsed.phases = (Array.isArray(parsed.phases) ? parsed.phases : [])
+        .filter((x) => x && validFrame(x.frame) && !seenPhases.has(x.frame) && seenPhases.add(x.frame))
+        .sort((x, y) => x.frame - y.frame);
+
       // Priority comes from how much the component matters, then how big the fault is.
       const importanceRank = { primary: 3, secondary: 2, supporting: 1 };
       const faultRank = { major: 3, moderate: 2, minor: 1 };
@@ -871,14 +932,7 @@ export default async (request) => {
         for (const key of ["confidence", "visibility", "severity"]) {
           if (typeof f[key] === "string") f[key] = f[key].trim().toLowerCase();
         }
-        const shown = Number(frameTimes[f.frame - 1]);
-        // The frame number decides the time; a mistyped timestamp no longer drops the fix.
-        if (Number.isFinite(shown)) {
-          if (Math.abs(parseFloat(f.timestamp) - shown) > 0.05) {
-            console.warn("[AthleScan timestamp corrected]", { frame: f.frame, sent: f.timestamp, actual: shown });
-          }
-          f.timestamp = frameTimes[f.frame - 1];
-        }
+        assignFrame(f);
       }
       const coordinateStatus = (value) => {
   if (value === undefined) return "missing";
