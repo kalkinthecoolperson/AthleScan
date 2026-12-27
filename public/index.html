@@ -23,8 +23,7 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"AthleScan AI","applicationCategory":"SportsApplication","operatingSystem":"Any","description":"AI-powered sports technique analysis. Upload a short clip and get feedback on your form compared to pro mechanics across more than 110 sports.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"creator":{"@type":"Person","name":"Kalkin Deshpande"}}</script>
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=7">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,600..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
-<style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><style>
 :root{color-scheme:dark;--bg:#0f1012;--card:#17181b;--raise:#1f2125;--line:#2d3035;--box:#a8334f;--ink:#ecebe8;--mute:#8f949b;--acc:#cf3f64;--acc-text:#ee6f8d;--warn:#d58b53;--mid:#d5ad63;--bad:#f06470;--r:16px;--rc:12px;--pill:999px;--halo:0 0 34px rgba(207,63,100,.17);--glow:0 0 26px rgba(207,63,100,.45);--head:"Archivo",system-ui,sans-serif}
 *{box-sizing:border-box}
 html{background:var(--bg);scroll-padding-top:72px}
@@ -332,9 +331,6 @@ main>p.note{margin-left:auto;margin-right:auto;text-align:center}
 @media(max-width:380px){.top{padding:8px 8px}.tabs{gap:0}.tabs button{font-size:12px;padding:8px 4px}.account-button{padding:7px 7px;font-size:12px}.logo svg{width:24px;height:20px}}
 @media(max-width:335px){.tabs button{font-size:11px;padding:8px 3px}.account-button{padding:6px 6px;font-size:11px}.logo svg{width:22px;height:18px}}
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@1,800&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style id="maroon-theme">
 :root{--bg:#34060c;--card:#4a0c13;--raise:#5a1d24;--line:#6b2b33;--box:#8d3a41;--ink:#fff;--mute:#d9b9bc;--acc:#9b1c1f;--acc-text:#ffa3a8;--brand:#9b1c1f}
 html{background:#2b040a}
@@ -447,6 +443,398 @@ body .tabs button:hover{color:#fff}
 body .tabs button.on,body .tabs button.on:hover{color:#fff;background:var(--brand)}
 body .top .account-button{color:#fff;border-color:#c8101f;background:transparent}
 body .top .account-button:hover{background:#2a0a0d}
+body #v-home h1,body #v-analyze>h1,body #v-dashboard h1,body #v-how>h1,body .top .logo .wm,body #v-home .stats b{text-transform:capitalize}
+body #v-home h1,body #v-analyze>h1,body #v-dashboard h1,body #v-how>h1,body .top .logo .wm,body #v-home .stats b{font-family:"Exo 2",system-ui,sans-serif}
+</style>
+<style id="preview-landing">
+#v-home.hide~#landing{display:none}
+#landing{max-width:1060px;margin:0 auto;padding:0 20px;text-align:center}
+#landing section{padding:72px 0 0}
+#landing h2{font-size:clamp(28px,4vw,42px);margin:14px 0 30px}
+.pill{display:inline-block;padding:6px 14px;border:1px solid #8d3a41;border-radius:99px;background:#4a0c13;color:#ffa3a8;font-size:13px}
+#landing .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:left}
+#landing article,#landing details{background:#4a0c13;border:1px solid #6b2b33;border-radius:18px;padding:24px}
+#landing article p,#landing details p,#landing footer{color:var(--mute)}
+#landing h3{margin:0 0 8px}
+.faq details{max-width:720px;margin:0 auto 10px;text-align:left;padding:18px 22px}
+.faq summary{cursor:pointer;font-weight:600}
+#landing .band{margin-top:72px;padding:48px 20px;border-radius:24px;background:radial-gradient(circle at 50% 0,#9b1c1f,#38070c 70%)}
+#landing footer{padding:40px 0;font-size:13px}
+@media(max-width:760px){#landing .grid{grid-template-columns:1fr}}
+</style>
+<style id="preview-look">
+html,body{background:#0d0204}
+body{background:radial-gradient(900px 500px at 50% -80px,#9b1c1f88,transparent 70%),linear-gradient(#ffffff0a 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,#ffffff0a 1px,transparent 1px) 0 0/44px 44px,#0d0204}
+body .top{background:#0d0204cc;backdrop-filter:blur(16px);border-bottom:1px solid #ffffff14}
+body .tabs button.on{border-radius:8px;background:#ffffff12}
+body .top .account-button{background:linear-gradient(90deg,#c8101f,#f03a45);border:0;border-radius:10px;color:#fff}
+body #v-home:not(.hide){display:flex;flex-direction:column;align-items:center;gap:48px;padding:0 20px;margin:0;width:100%;box-sizing:border-box}
+body #v-home .hero-text{order:0;display:flex;flex-direction:column;align-items:center;text-align:center;max-width:860px;padding:72px 0 0}
+body #v-home .hero-text::before{content:"● AI technique analysis for 110+ sports";padding:7px 16px;border:1px solid #f03a4566;border-radius:99px;background:#f03a451a;color:#ffa3a8;font-size:13px;margin-bottom:22px}
+body #v-home h1{font-size:clamp(42px,7vw,78px);font-weight:800;letter-spacing:-.035em;line-height:1.05;text-align:center;margin:0 0 18px;background:linear-gradient(100deg,#fff 30%,#ff7a83 70%,#e0202f);-webkit-background-clip:text;background-clip:text;color:transparent}
+body #v-home .cta-row{justify-content:center;flex-wrap:wrap}
+body .btn:not(.ghost):not(:disabled){background:linear-gradient(90deg,#c8101f,#f03a45);border:0;border-radius:12px;box-shadow:0 8px 30px #e0202f55;text-transform:none}
+body .btn.ghost{border:1px solid #ffffff26;border-radius:12px;background:#ffffff0a;text-decoration:none;text-transform:none}
+body #v-home .sport-grid{order:1;width:min(980px,100%);height:min(56vh,520px);min-height:300px;margin:0;box-sizing:border-box;border:1px solid #ffffff1f;border-top:34px solid #1c080b;border-radius:18px;box-shadow:0 30px 90px #e0202f40;-webkit-mask-image:none;mask-image:none}
+body #v-home .sport-tile{flex:0 0 100%;height:100%}
+body #v-home .stats{width:min(820px,100vw - 40px);justify-content:center}
+body #v-home .stats div{text-align:center}
+body #v-home .stats b{font-size:clamp(28px,4vw,44px);color:#ff5b66}
+body .card,body .workspace>.card+.card,body .dashboard-stats .card:nth-child(n),body .steps>section.card:nth-of-type(n),#landing article,#landing details{background:linear-gradient(160deg,#ffffff0f,#ffffff05);border:1px solid #ffffff17;border-radius:18px}
+body .workspace,body .dashboard-stats{background:none;gap:14px}
+#landing article{transition:transform .2s,border-color .2s}
+#landing article:hover{transform:translateY(-4px);border-color:#f03a4580}
+#landing article::before{content:"";display:block;width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#c8101f,#f03a45);margin-bottom:16px}
+</style>
+<style id="preview-center">
+html body main,html body main:has(#v-home:not(.hide)){margin-left:auto;margin-right:auto;padding-left:20px;padding-right:20px;width:100%;box-sizing:border-box;max-width:1100px}
+html body main>.top{width:100vw;margin-left:calc(50% - 50vw);margin-right:0;box-sizing:border-box}
+body .v,body .v h1,body .v h2,body .v h3,body .v p,body .v li,body .v label,body .v input,body .v textarea,body .card,body .fix,#landing,#landing article,#landing details,.faq summary{text-align:center}
+body .v p,body .v h1{margin-left:auto;margin-right:auto}
+body .v ul,body .v ol{list-style-position:inside;padding-left:0}
+body .chips,body .cats,body .cta-row,body .feedback-stars,body .dashboard-sport-tabs,body .steps>.card h2,body .score{justify-content:center}
+body .score{flex-direction:column;align-items:center}
+body .fr{margin-left:auto;margin-right:auto}
+body .v .btn:not(.hide):not([hidden]){display:block;margin-left:auto;margin-right:auto}
+body .v .cta-row .btn{margin:0}
+#landing article::before{margin-left:auto;margin-right:auto}
+body #v-home{left:0;right:0}
+</style>
+<style id="preview-split">
+html body #v-home:not(.hide){display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:18px;padding:40px 0}
+html body #v-home .hero-text{display:contents}
+body #v-home .hero-text::before{order:1;margin:0}
+body #v-home h1{order:2;margin:0}
+body #v-home p.sub{order:3;margin:0}
+body #v-home .cta-row{order:4;margin:0}
+html body #v-home .sport-grid{order:5;width:100%}
+body #v-home .stats{order:6;margin-top:30px}
+body #v-home .home-credit{order:7}
+@media(min-width:900px){
+html body #v-home:not(.hide){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(4,auto) auto auto;column-gap:40px;justify-items:start;align-content:start}
+body #v-home .hero-text::before,body #v-home h1,body #v-home p.sub,body #v-home .cta-row{grid-column:1;text-align:left;justify-content:flex-start}
+html body #v-home h1{font-size:clamp(40px,4.6vw,62px);text-align:left;margin:0}
+html body #v-home p.sub{text-align:left;margin:0}
+body #v-home .hero-text::before{grid-row:1;align-self:end}
+body #v-home h1{grid-row:2}body #v-home p.sub{grid-row:3}body #v-home .cta-row{grid-row:4}
+html body #v-home .sport-grid{grid-column:2;grid-row:1 / 5;align-self:stretch;height:auto;min-height:420px}
+body #v-home .stats{grid-column:1 / -1;grid-row:5;justify-self:center}
+body #v-home .home-credit{grid-column:1 / -1;grid-row:6;justify-self:center}
+}
+</style>
+<style id="preview-mobile">
+@media(max-width:760px){
+html,body{overflow-x:hidden}
+html body main,html body main:has(#v-home:not(.hide)){padding-left:14px;padding-right:14px}
+body .v,body .card,body .workspace,body .workspace>.card{min-width:0;max-width:100%;box-sizing:border-box}
+body .card,body .fix{padding:18px 14px;overflow-wrap:anywhere}
+body .workspace,body .steps{grid-template-columns:minmax(0,1fr)}
+body .top{display:grid;grid-template-columns:1fr auto;grid-template-areas:"logo account" "tabs tabs";gap:8px;padding:10px 14px}
+body .top .logo{grid-area:logo;justify-self:start}
+body .top .account-button{grid-area:account}
+body .top .tabs{grid-area:tabs;justify-self:center}
+html body #v-home:not(.hide){padding:24px 0;gap:14px}
+html body #v-home h1{font-size:clamp(34px,10.5vw,52px)}
+body #v-home p.sub{font-size:16px}
+body #v-home .hero-text::before{font-size:12px;padding:6px 12px}
+body #v-home .cta-row{width:100%;gap:10px}
+body #v-home .cta-row .btn{flex:1 1 140px;min-height:48px}
+html body #v-home .sport-grid{width:100%;height:auto;min-height:0;aspect-ratio:4/5;max-height:60vh}
+body #v-home .stats{width:100%;gap:0;margin-top:14px}
+body #v-home .stats div{min-width:0;padding-left:2px;padding-right:2px;font-size:10px;letter-spacing:.06em}
+body #v-home .stats b{font-size:26px}
+body input,body textarea{max-width:100%;box-sizing:border-box;font-size:16px}
+body .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+body .fr,body video{max-width:100%}
+}
+</style>
+<style id="preview-nobadge">
+html body #v-home .hero-text::before{content:none}
+</style>
+<style id="preview-balance">
+@media(min-width:900px){
+html body #v-home:not(.hide){padding-top:20px;grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,2fr) auto auto}
+html body #v-home .sport-grid{grid-row:1 / 6}
+body #v-home .stats{grid-row:6}
+body #v-home .home-credit{grid-row:7}
+}
+@media(max-width:760px){html body #v-home:not(.hide){padding-top:12px}}
+</style>
+<style id="preview-stats">
+body #v-home .stats{order:5}
+html body #v-home .sport-grid{order:6}
+@media(min-width:900px){
+html body #v-home:not(.hide){grid-template-rows:minmax(0,1fr) auto auto auto auto minmax(0,1.4fr) auto}
+html body #v-home .sport-grid{grid-row:1 / 7}
+body #v-home .stats{grid-column:1;grid-row:5;justify-self:stretch;width:100%;margin-top:14px}
+body #v-home .stats div{text-align:left}
+body #v-home .home-credit{grid-row:7}
+}
+</style>
+<style id="preview-cats">
+html body .v #cats{justify-content:flex-start;text-align:left}
+</style>
+<style id="preview-picker">
+html body .v .workspace>.card:first-child,html body .v .workspace>.card:first-child :is(h1,h2,h3,p,label,input,div){text-align:left}
+html body .v .workspace>.card:first-child :is(.chips,.cats,#cats,#sports){justify-content:flex-start}
+html body .v .workspace>.card:first-child p{margin-left:0;margin-right:0}
+</style>
+<style id="preview-about-left">
+@media (orientation:landscape) and (min-width:761px){
+html body #v-how{margin-left:0;margin-right:auto}
+html body #v-how :is(h1,h2,h3,p,.about,.in,.card){text-align:left}
+html body #v-how>:is(h1,p,h2),html body #v-how .about p{margin-left:0!important;margin-right:auto!important}
+html body #v-how .steps>.card h2{justify-content:flex-start}
+html body #v-how>.btn:not(.hide){margin-left:0;margin-right:auto}
+}
+</style>
+<style id="preview-analyze">
+html body #v-analyze{--panel:#1c080b;--field:#110406;--edge:#4a1d23;--chip:#331217}
+html body #v-analyze>h1,html body #v-analyze>p.sub{text-align:left;margin-left:0;margin-right:auto}
+html body #v-analyze>p.sub{max-width:none}
+html body #v-analyze .workspace{background:none;gap:18px;overflow:visible;border-radius:0}
+html body #v-analyze .workspace>.card,html body #v-analyze .workspace>.card+.card,html body #v-analyze #busy,html body #v-analyze #out .card{background:var(--panel);border:1px solid var(--edge);border-radius:18px}
+html body #v-analyze .workspace>.card{padding:28px}
+html body #v-analyze .workspace>.card :is(h2,p,label,input,textarea){text-align:left}
+html body #v-analyze .workspace>.card>h2:first-child{font-size:21px;font-weight:700;margin:0 0 16px}
+html body #v-analyze h2.lbl{color:#fff;font-size:16px}
+html body #v-analyze .workspace :is(input[type=search],input[type=text],textarea){background:var(--field);border:1px solid var(--edge);border-radius:12px;color:#fff}
+html body #v-analyze .workspace :is(input[type=search],input[type=text],textarea):focus{border-color:#f03a45;box-shadow:0 0 0 3px #f03a4533}
+html body #v-analyze :is(input,textarea)::placeholder{color:#a88a8e;opacity:1}
+html body #v-analyze .cats{gap:8px;margin-bottom:14px}
+html body #v-analyze .cat{background:none;border:1px solid var(--edge);color:#d9b9bc;padding:4px 13px}
+html body #v-analyze .cat:hover{background:var(--chip);color:#fff}
+html body #v-analyze .cat[aria-pressed="true"]{background:#fff;border-color:#fff;color:#1c080b}
+html body #v-analyze #sports.chips.list{background:var(--field);border:1px solid var(--edge);border-radius:14px;padding:12px;gap:8px;scrollbar-color:#6b2b33 transparent}
+html body #v-analyze .chip{background:var(--chip);border:1px solid transparent;color:#fff}
+html body #v-analyze .chip:hover{background:#4a1a21}
+html body #v-analyze .chip[aria-pressed="true"]{background:#d3202d;border-color:#d3202d;box-shadow:none}
+html body #v-analyze .workspace .drop{background:var(--field);border:1.5px dashed #8d3a41;border-radius:14px;text-align:center;margin-top:0}
+html body #v-analyze .workspace .drop:hover{background:#1f090c;border-color:#f03a45}
+html body #v-analyze .workspace .drop::before{content:"";display:block;width:52px;height:52px;margin:0 auto 14px;border-radius:50%;background:#d3202d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17V6M7 11l5-5 5 5M5 20h14'/%3E%3C/svg%3E") center/24px no-repeat}
+html body #v-analyze #go{border-radius:14px;min-height:54px;margin-top:18px;font-size:17px;text-transform:none}
+html body #v-analyze #go:disabled{background:#331217;color:#c9a3a7;border:1px solid var(--edge);box-shadow:none;opacity:1}
+html body #v-analyze .workspace>.card label.drop,html body #v-analyze .workspace>.card label.drop small{text-align:center}
+@media(min-width:761px){html body #v-analyze .workspace>.card>label.drop{flex:2 0 auto;min-height:300px;box-sizing:border-box}html body #v-analyze .workspace>.card>textarea{flex:1 0 auto}}
+@media(max-width:760px){html body #v-analyze .workspace>.card{padding:20px 16px}html body #v-analyze .workspace{gap:14px}}
+</style>
+<style id="preview-glow">
+html body #v-home .cta-row .btn:not(.ghost),html body #v-how>.btn,html body #v-dashboard>.btn,html body #v-analyze #go:not(:disabled){box-shadow:0 0 18px #f03a4573,0 0 44px #e0202f33}
+html body #v-home .cta-row .btn:not(.ghost):hover,html body #v-how>.btn:hover,html body #v-dashboard>.btn:hover,html body #v-analyze #go:hover:not(:disabled){box-shadow:0 0 24px #f03a45a6,0 0 56px #e0202f4d}
+html body #v-analyze .chip[aria-pressed="true"],html body .dashboard-sport-tabs button[aria-selected="true"],html body .tabs button.on{box-shadow:0 0 14px #f03a4580}
+html body #v-analyze .cat[aria-pressed="true"]{background:#2a0b0f;border-color:#f03a45;color:#fff;box-shadow:0 0 8px #ff4a55e6,0 0 22px #f03a45b3,inset 0 0 8px #f03a4566}
+html body main:has(#v-home:not(.hide))>.top{margin-left:calc(50% - 50vw);margin-right:0}
+</style>
+<style id="preview-glow2">
+html body .v .btn:not(.ghost):not(:disabled),html body #v-analyze #go:not(:disabled){box-shadow:0 0 14px #ff4a55b3,0 0 38px #f03a4580}
+html body .v .btn:not(.ghost):hover:not(:disabled),html body #v-analyze #go:hover:not(:disabled){box-shadow:0 0 18px #ff4a55e6,0 0 54px #f03a45a6}
+html body .top .account-button{box-shadow:0 0 16px #e0202f4d}
+html body .v .btn.ghost{border-color:#f03a4580;box-shadow:0 0 14px #f03a4559}
+html body .v .btn.ghost:hover{border-color:#f03a45;box-shadow:0 0 22px #f03a4599}
+html body #v-analyze .chip[aria-pressed="true"],html body .dashboard-sport-tabs button[aria-selected="true"]{box-shadow:0 0 10px #ff4a55d9,0 0 24px #f03a4599}
+html body #v-analyze .chip:hover,html body #v-analyze .cat:hover{box-shadow:0 0 12px #f03a4573}
+html body .top .tabs{position:relative;left:auto;right:auto;top:auto;bottom:auto;isolation:isolate;overflow:visible}
+html body .top .tabs button,html body .top .tabs button.on,html body .top .tabs button.on:hover{background:none;box-shadow:none}
+html body .top .tabs button.on{color:#fff}
+@media(max-width:899px){html body #v-home:not(.hide){grid-template-rows:none}html body #v-home:not(.hide) :is(h1,p.sub,.cta-row,.stats,.home-credit,.sport-grid){grid-row:auto;grid-column:1}html body #v-home .sport-grid{margin:0}}
+.tab-bubble{position:absolute;left:0;top:0;z-index:-1;border-radius:99px;pointer-events:none;opacity:0;background:linear-gradient(90deg,#c8101f,#f03a45);box-shadow:0 0 16px #e0202f59;transition:transform .38s cubic-bezier(.3,1.25,.5,1),width .38s cubic-bezier(.3,1.25,.5,1),opacity .25s}
+@media(prefers-reduced-motion:reduce){.tab-bubble{transition:none}}
+</style>
+<style id="preview-mobile-gallery">
+@media(max-width:899px){
+html body main:has(#v-home:not(.hide))>.top{margin-bottom:0}
+html body #v-home:not(.hide){padding-top:0;margin-top:0}
+html body #v-home .sport-grid{order:0;width:100vw;aspect-ratio:auto;height:42vh;height:42svh;min-height:260px;max-height:none;max-width:none;margin:0 0 14px calc(50% - 50vw);justify-self:start;border:0;border-bottom:2px solid #a3141f;border-radius:0;box-shadow:0 3px 18px #a3141f80,0 8px 40px #a3141f4d}
+}
+</style>
+<style id="preview-dashboard">
+html body :is(#v-dashboard,#v-report){--panel:#1c080b;--field:#110406;--edge:#4a1d23;--chip:#331217}
+html body #v-dashboard :is(h1,h2,p,.ref),html body #v-report :is(h1,h2,h3,p,li,.card){text-align:left;margin-left:0}
+html body #v-dashboard .dashboard-head{margin-bottom:30px}
+html body #v-dashboard #dashboard-message{margin:0 0 14px}
+html body #v-dashboard .dashboard-section{gap:2px 12px}html body #v-dashboard .dashboard-section :is(h2,.ref){margin:0}
+html body #v-dashboard .dashboard-head .sub{max-width:none;margin-right:0}
+html body #v-dashboard .dashboard-stats{gap:14px;margin:0 0 18px;overflow:visible;border-radius:0}
+html body #v-dashboard .card,html body #v-dashboard .dashboard-stats .card:nth-child(n),html body #v-report .card{background:var(--panel);border:1px solid var(--edge);border-radius:18px;text-align:left}
+html body #v-dashboard>.card,html body #v-report .card{padding:28px;margin-bottom:18px}
+html body #v-dashboard>.card h2,html body #v-report .card h2{font-size:21px;font-weight:700;margin:0 0 6px}
+html body #v-dashboard .dashboard-stats .card{padding:22px}
+html body #v-dashboard .dashboard-stats h2{font-size:15px;font-weight:600;color:#d9b9bc;margin:0 0 6px}
+html body #v-dashboard .dashboard-stats .ref{margin:6px 0 0;font-size:14px}
+html body #v-dashboard .dashboard-number{color:#fff}
+html body #v-dashboard .dashboard-sport{font-size:clamp(21px,2.3vw,30px)}
+html body #v-dashboard .dashboard-sport-tabs{justify-content:flex-start;gap:8px;margin:14px 0}
+html body #v-dashboard .dashboard-sport-tabs button{background:none;border:1px solid var(--edge);color:#d9b9bc;padding:5px 14px;min-height:36px}
+html body #v-dashboard .dashboard-sport-tabs button:hover{background:var(--chip);color:#fff}
+html body #v-dashboard .dashboard-sport-tabs button[aria-selected="true"]{background:#2a0b0f;border-color:#f03a45;color:#fff;box-shadow:0 0 8px #ff4a55e6,0 0 22px #f03a45b3,inset 0 0 8px #f03a4566}
+html body #v-dashboard .dashboard-chart{background:var(--field);border:1px solid var(--edge);border-radius:14px;padding:16px;text-align:left}
+html body #v-dashboard .dashboard-chart .ref{margin:0}
+html body #v-dashboard #db-recent{display:grid;gap:10px;margin-top:14px}
+html body #v-dashboard .dashboard-entry{align-items:center;background:var(--field);border:1px solid var(--edge);border-radius:14px;padding:14px 18px;text-align:left}
+html body #v-dashboard .dashboard-entry .dashboard-score{color:#ff5b66}
+html body #v-dashboard .view-feedback{background:var(--chip);border:1px solid transparent;border-radius:99px;color:#fff;padding:7px 14px;min-height:36px;text-decoration:none;cursor:pointer}
+html body #v-dashboard .view-feedback:hover{background:#4a1a21;box-shadow:0 0 12px #f03a4573}
+html body #v-dashboard .dashboard-trash:hover{background:var(--chip)}
+@media(max-width:760px){
+html body #v-dashboard>.card,html body #v-report .card{padding:20px 16px}
+html body #v-dashboard .dashboard-stats{gap:10px}
+html body #v-dashboard .dashboard-stats .card{padding:16px}
+html body #v-dashboard .dashboard-entry{flex-direction:column;align-items:stretch;padding:14px;gap:8px}
+html body #v-dashboard .dashboard-actions .dashboard-score{margin-right:auto}
+}
+</style>
+<style id="preview-about">
+html body #v-how{--panel:#1c080b;--edge:#4a1d23;max-width:none}
+html body #v-how :is(h1,h2,h3,p,.about,.in,.card){text-align:left}
+html body #v-how>:is(h1,p,h2){margin-left:0;margin-right:auto}
+html body #v-how>p.sub{max-width:none}
+html body #v-how .about{margin:0 0 44px}
+html body #v-how .about .in,html body #v-how .steps>section.card:nth-of-type(n){background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:28px;box-sizing:border-box}
+html body #v-how .about p{max-width:78ch;margin-left:0!important;margin-right:0!important;color:#e6d3d5}
+html body #v-how .about p:last-child{margin-bottom:0!important}
+html body #v-how .steps{gap:18px}
+html body #v-how .steps>.card h2{justify-content:flex-start;font-size:20px;font-weight:700}
+html body #v-how .steps>.card h2::before{background:#d3202d;box-shadow:0 0 10px #ff4a5599,0 0 22px #f03a4566}
+html body #v-how .steps>.card p{margin-left:0;margin-right:0;color:#d9b9bc}
+@media(max-width:760px){
+html body #v-how .about .in,html body #v-how .steps>section.card:nth-of-type(n){padding:20px 16px}
+html body #v-how .steps{gap:14px}
+}
+</style>
+<style id="preview-landscape-gallery">
+@media(min-width:900px){
+html{overflow-x:clip}
+html body main:has(#v-home:not(.hide))>.top{margin-bottom:0}
+html body #v-home:not(.hide){padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0;min-height:calc(100svh - 70px)}
+html body main:has(#v-home:not(.hide)){padding-bottom:0}
+html body #v-home .sport-grid{width:auto;max-width:none;justify-self:stretch;grid-row:1 / -1;margin:0 calc((min(1060px,100vw - 40px) - 100vw)/2) 0 0;border:0;border-radius:0;box-shadow:none;background:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);mask-image:linear-gradient(90deg,transparent,#000 38%)}
+}
+</style>
+<style id="preview-center-tabs">
+html body #v-analyze#v-analyze :is(h1,h2,h3,p,li,label,small,input,textarea,.ref,.card,.about,.in,.sub,.fix,.workspace>.card){text-align:center}
+html body #v-analyze#v-analyze :is(h1,.sub,p,.dashboard-head){margin-left:auto!important;margin-right:auto!important}
+html body #v-analyze#v-analyze :is(.chips,.cats,#cats,#sports,#sugg,.dashboard-sport-tabs,.dashboard-section){justify-content:center}
+html body #v-analyze#v-analyze>.btn:not(.hide){margin-left:auto;margin-right:auto}
+html body #v-dashboard#v-dashboard :is(h1,h2,h3,p,li,label,small,input,textarea,.ref,.card,.about,.in,.sub,.fix,.workspace>.card){text-align:center}
+html body #v-dashboard#v-dashboard :is(h1,.sub,p,.dashboard-head){margin-left:auto!important;margin-right:auto!important}
+html body #v-dashboard#v-dashboard :is(.chips,.cats,#cats,#sports,#sugg,.dashboard-sport-tabs,.dashboard-section){justify-content:center}
+html body #v-dashboard#v-dashboard>.btn:not(.hide){margin-left:auto;margin-right:auto}
+html body #v-how#v-how :is(h1,h2,h3,p,li,label,small,input,textarea,.ref,.card,.about,.in,.sub,.fix,.workspace>.card){text-align:center}
+html body #v-how#v-how :is(h1,.sub,p,.dashboard-head){margin-left:auto!important;margin-right:auto!important}
+html body #v-how#v-how :is(.chips,.cats,#cats,#sports,#sugg,.dashboard-sport-tabs,.dashboard-section){justify-content:center}
+html body #v-how#v-how>.btn:not(.hide){margin-left:auto;margin-right:auto}
+html body #v-report#v-report :is(h1,h2,h3,p,li,label,small,input,textarea,.ref,.card,.about,.in,.sub,.fix,.workspace>.card){text-align:center}
+html body #v-report#v-report :is(h1,.sub,p,.dashboard-head){margin-left:auto!important;margin-right:auto!important}
+html body #v-report#v-report :is(.chips,.cats,#cats,#sports,#sugg,.dashboard-sport-tabs,.dashboard-section){justify-content:center}
+html body #v-report#v-report>.btn:not(.hide){margin-left:auto;margin-right:auto}
+html body #v-how#v-how{margin-left:auto;margin-right:auto}
+html body #v-how#v-how>h2{margin-left:auto;margin-right:auto}
+html body #v-how#v-how .steps>.card h2{justify-content:center}
+html body #v-dashboard#v-dashboard .dashboard-section{flex-direction:column;align-items:center}
+html body #v-dashboard#v-dashboard #dashboard-message{text-align:center}
+html body #v-dashboard#v-dashboard .dashboard-chart{text-align:center}
+html body #v-dashboard#v-dashboard .dashboard-entry,html body #v-dashboard#v-dashboard .dashboard-entry p.ref{text-align:left;margin-left:0!important;margin-right:0!important}
+@media(max-width:760px){html body #v-dashboard#v-dashboard .dashboard-entry,html body #v-dashboard#v-dashboard .dashboard-entry p.ref{text-align:center}html body #v-dashboard#v-dashboard .dashboard-actions{justify-content:center}html body #v-dashboard#v-dashboard .dashboard-actions .dashboard-score{margin-right:0}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Chivo:ital,wght@0,400..800;1,800&display=swap" rel="stylesheet">
+<style id="nexagent-style">
+html,html body{background:#050102}
+html body{background:linear-gradient(#3a0a11,#14050899 300px,transparent 620px) no-repeat #050102}
+html body,html body *{font-family:"Chivo",system-ui,sans-serif!important}
+html body .v h1{font-weight:600!important;letter-spacing:-.02em!important;color:#fff}
+/* menu bar: logo left, links and action right */
+html body main>.top,html body main:has(#v-home:not(.hide))>.top{background:linear-gradient(#14080acc,#050102d9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid #ff8a9226}
+@media(min-width:761px){
+html body main>.top,html body main:has(#v-home:not(.hide))>.top{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"logo tabs account";gap:26px;padding-left:max(24px,calc(50vw - 600px));padding-right:max(24px,calc(50vw - 600px))}
+html body .top .logo{grid-area:logo;justify-self:start}
+html body .top .tabs{grid-area:tabs;gap:6px}
+html body .top .account-button{grid-area:account}
+}
+html body .top .tabs button{color:#b9a3a6;font-size:15px;padding-left:15px;padding-right:15px}
+html body .top .tabs button:hover{color:#fff}
+/* glossy pill buttons */
+html body .v .btn:not(.ghost):not(:disabled),html body .top .account-button,html body .tab-bubble{background:linear-gradient(#ff5560,#c4121f)}
+html body .v .btn,html body .top .account-button{border-radius:99px!important}
+html body .v .btn:not(.ghost):not(:disabled){box-shadow:inset 0 1px 0 #ffffff59,0 8px 30px #e0202f73,0 0 18px #ff4a5566}
+html body .top .account-button{padding:11px 24px;font-weight:600;box-shadow:inset 0 1px 0 #ffffff4d,0 6px 20px #e0202f4d}
+html body .v .btn.ghost{background:#ff8a920f;border:1px solid #ff8a9240;color:#fff}
+html body #v-home:not(.hide){position:relative;isolation:isolate}
+html body #v-home h1{background:none!important;-webkit-text-fill-color:#fff;color:#fff!important;line-height:1.08!important}
+html body #v-home p.sub{color:#c3adb0}
+html body #v-home .stats{border:0}
+html body #v-home .stats b{color:#fff!important;font-weight:600!important}
+html body #v-home .stats div{font-weight:500!important;color:#ff7a83!important;letter-spacing:.08em!important}
+@media(min-width:900px){
+html body #v-home:not(.hide){display:grid;grid-template-columns:48.6vw minmax(0,1fr);grid-template-rows:1fr auto auto auto auto 1fr;width:100vw;max-width:none;margin:0 0 0 calc(50% - 50vw);padding:0;gap:0;min-height:calc(100svh - 74px);justify-items:stretch}
+html body #v-home :is(h1,p.sub,.cta-row,.stats){grid-column:1;text-align:left!important;justify-content:flex-start!important;margin:0 32px 0 clamp(28px,8.4vw,155px)!important}
+html body #v-home#v-home h1{grid-row:2;font-size:clamp(40px,4.5vw,66px)!important;max-width:none}
+html body #v-home p.sub{grid-row:3;font-size:17.5px;line-height:1.55;max-width:31em;padding-top:18px}
+html body #v-home .cta-row{grid-row:4;padding-top:26px;gap:14px}
+html body #v-home .cta-row .btn.btn.btn{padding:14px 28px;margin:0!important}
+html body #v-home .stats{grid-row:5;justify-self:stretch;width:auto;padding-top:36px}
+html body #v-home .stats div{text-align:left;font-size:12px!important}
+html body #v-home .stats b{font-size:32px!important}
+html body #v-home .sport-grid{order:0;grid-column:2;grid-row:1 / -1;width:auto;height:auto;min-height:0;margin:0;align-self:stretch;justify-self:stretch;border:0;box-shadow:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 72px);mask-image:linear-gradient(90deg,transparent,#000 72px)}
+}
+@media(max-width:899px){
+html body #v-home:not(.hide){padding-bottom:48px}
+html body main,html body main:has(#v-home:not(.hide)){overflow-x:clip}
+html body #v-home .sport-grid{position:relative;z-index:1;background:#050102;height:42svh;min-height:220px}
+html body #v-home#v-home h1{font-size:clamp(36px,10.8vw,56px)!important}
+html body #v-home .stats div{font-size:11.5px!important}
+}
+html body #v-home .sport-tile img[src*="tennis"]{object-position:57% 50%!important}
+html body #v-home .sport-tile img[src*="soccer"]{object-position:31% 50%!important}
+html body #v-home .sport-tile img[src*="golf"]{object-position:44% 50%!important}
+html body #v-home .sport-tile img[src*="hockey"]{object-position:43% 50%!important}
+html body #v-home .sport-tile img[src*="volleyball"]{object-position:39% 50%!important}
+html body #v-how#v-how .about .in{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+html body *{text-transform:none!important}
+html body{font-size:16px}
+html body .v :is(p,li,.ref){font-size:16px;line-height:1.6}
+html body #v-how#v-how :is(h2.about-title,p.start){font-size:clamp(24px,2.2vw,30px);line-height:1.3}
+html body .top .logo .wm{font-size:23px!important;letter-spacing:-.02em!important}
+@media(max-width:760px){html body .top .logo .wm{font-size:20px!important}html body .v :is(input,textarea)::placeholder{font-size:14px}}
+html body .v h1{text-transform:capitalize!important}
+html body .eyebrow{text-transform:lowercase!important}html body .eyebrow::first-letter{text-transform:uppercase!important}
+html body #v-home .stats div{letter-spacing:.01em!important}
+@media(min-width:900px){html body #v-home#v-home .stats div{font-size:13px!important}}
+@media(max-width:899px){html body #v-home#v-home .stats div{font-size:12px!important}#v-home#v-home .stats b{font-size:28px!important}}
+/* stats keep their connected line */
+html body #v-home .stats div{border-top:2px solid #b52a32!important;padding-top:14px}
+/* other tabs */
+html body :is(#v-analyze,#v-dashboard,#v-how,#v-report){--panel:#0f0506;--field:#070203;--edge:#ff8a9226;--chip:#ff8a921a;position:relative;isolation:isolate}
+html body #v-analyze .workspace>.card,html body #v-dashboard>.card,html body #v-dashboard .dashboard-stats .card:nth-child(n),html body #v-how .about .in,html body #v-how#v-how .steps>section.card:nth-of-type(n){border-radius:24px!important;background:linear-gradient(#170809,#0b0304);box-shadow:inset 0 1px 0 #ffffff0d}
+/* recent analyses as project-style cards */
+html body #v-dashboard#v-dashboard #db-recent{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+html body #v-dashboard#v-dashboard #db-recent>.ref{grid-column:1/-1}
+html body #v-dashboard#v-dashboard .dashboard-entry{flex-direction:column;align-items:center;justify-content:space-between;gap:16px;text-align:center;padding:24px 16px 16px;border-radius:20px;transition:border-color .2s,transform .2s}
+html body #v-dashboard#v-dashboard .dashboard-entry:hover{border-color:#f03a4599;transform:translateY(-3px)}
+html body #v-dashboard#v-dashboard .dashboard-entry p.ref{text-align:center;margin-left:auto!important;margin-right:auto!important}
+html body #v-dashboard#v-dashboard .dashboard-actions{flex-wrap:wrap;justify-content:center;gap:8px}
+html body #v-dashboard#v-dashboard .dashboard-actions .dashboard-score{flex:0 0 100%;margin:0 0 4px;font-size:34px;text-align:center}
+/* how it works as a timeline */
+html body #v-how#v-how .steps{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:84px;row-gap:0}
+html body #v-how#v-how .steps>p.start{margin-bottom:28px!important}
+html body #v-how#v-how .steps>section.card{position:relative;grid-column:1;border-radius:22px;margin-bottom:-36px}
+html body #v-how#v-how .steps>section.card:nth-of-type(even){grid-column:2}
+html body #v-how#v-how .steps>section.card:last-child{margin-bottom:0}
+html body #v-how#v-how .steps>.card h2::before{position:absolute;top:26px;right:-60px;z-index:1}
+html body #v-how#v-how .steps>.card:nth-of-type(even) h2::before{right:auto;left:-60px}
+html body #v-how#v-how .steps::before{content:"";position:absolute;left:50%;top:80px;bottom:40px;width:2px;margin-left:-1px;background:linear-gradient(#d3202d,#d3202d33)}
+html body #v-how#v-how .steps>section.card:nth-of-type(1){grid-row:2}
+html body #v-how#v-how .steps>section.card:nth-of-type(2){grid-row:3}
+html body #v-how#v-how .steps>section.card:nth-of-type(3){grid-row:4}
+html body #v-how#v-how .steps>section.card:nth-of-type(4){grid-row:5}
+html body #v-how#v-how .steps>section.card:nth-of-type(5){grid-row:6}
+@media(max-width:900px){
+html body #v-dashboard#v-dashboard #db-recent{grid-template-columns:minmax(0,1fr)}
+html body #v-how#v-how .steps{grid-template-columns:minmax(0,1fr)}
+html body #v-how#v-how .steps::before{top:80px;bottom:120px}
+html body #v-how#v-how .steps>section.card:nth-of-type(n){grid-column:1;margin:0 0 44px;padding-top:34px}
+html body #v-how#v-how .steps>section.card:last-child{margin-bottom:0}
+html body #v-how#v-how .steps>.card:nth-of-type(n) h2::before{top:-18px;left:50%;right:auto;margin-left:-17px}
+}
 </style>
 </head>
 <body>
@@ -456,7 +844,7 @@ body .top .account-button:hover{background:#2a0a0d}
 <div class="hero-text"><h1>Analyze your technique.</h1>
 <p class="sub">Upload a short clip in any sport. Get feedback on your form and see how it compares to pro mechanics for free.</p>
 <div class="cta-row"><button class="btn" type="button" onclick="tab('analyze')">Start analyzing</button><button class="btn ghost" type="button" onclick="tab('how')">How it works</button></div>
-<div class="stats"><div><b>110+</b>sports</div><div><b>12</b>frames per<br>analysis</div><div><b>5-day</b>practice plan</div></div>
+<div class="stats"><div><b>110+</b>Sports</div><div><b>12</b>Frames per<br>analysis</div><div><b>5-day</b>Practice plan</div></div>
 <p class="note home-credit">Created by Kalkin Deshpande, 2026</p>
 </div>
 <div class="sport-grid" tabindex="0" role="region" aria-label="Sports photo gallery"><figure class="sport-tile"><img style="object-position:50% 50%" src="images/basketball.webp" alt="Basketball" decoding="async" loading="eager"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/tennis.webp" alt="Tennis" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:23% 50%" src="images/soccer.webp" alt="Soccer" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/swimming.webp" alt="Swimming" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/golf.webp" alt="Golf" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/hockey.webp" alt="Hockey" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/volleyball.webp" alt="Volleyball" decoding="async" loading="lazy"></figure></div>
@@ -894,6 +1282,27 @@ g.addEventListener("scroll",function(){clearTimeout(scrollEndTimer);clearTimeout
 ["touchend","pointerup","pointercancel","keyup"].forEach(function(e){g.addEventListener(e,function(){clearTimeout(scrollEndTimer);scrollEndTimer=setTimeout(scheduleNext,180)},{passive:true})});
 document.addEventListener("visibilitychange",function(){clearTimeout(timer);if(!document.hidden)scheduleNext()});
 scheduleNext()})();
+</script>
+<script id="tab-bubble-script">
+(function(){
+  var tabs=document.querySelector(".top .tabs");if(!tabs)return;
+  var bubble=document.createElement("span");bubble.className="tab-bubble";bubble.setAttribute("aria-hidden","true");tabs.appendChild(bubble);
+  var shown=false;
+  function place(){
+    var on=tabs.querySelector("button.on");
+    if(!on){bubble.style.opacity="0";shown=false;return}
+    if(!shown)bubble.style.transition="opacity .25s";
+    bubble.style.width=on.offsetWidth+"px";bubble.style.height=on.offsetHeight+"px";
+    bubble.style.transform="translate("+on.offsetLeft+"px,"+on.offsetTop+"px)";
+    bubble.style.opacity="1";
+    if(!shown){void bubble.offsetWidth;bubble.style.transition="";shown=true}
+  }
+  new MutationObserver(place).observe(tabs,{subtree:true,attributes:true,attributeFilter:["class"]});
+  if(window.ResizeObserver)new ResizeObserver(place).observe(tabs);
+  window.addEventListener("resize",place);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(place);
+  place();
+})();
 </script>
 </body>
 </html>
