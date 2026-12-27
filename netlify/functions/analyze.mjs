@@ -423,9 +423,11 @@ export default async (request) => {
       "Check the primary components first, but never report a fault without clear visible evidence. " +
       "COVERAGE RULES. Before writing fixes, fill componentReview with 5 to 8 separate checks covering the key components plus stance and base, posture, head and eyes, arms and hands, hips and trunk, legs and feet, timing, balance and finish where they apply to this action. " +
       "For each check, look across all frames, name the clearest frame, and set status to sound, fault or not_visible. A small but visible departure from good form counts as a fault. " +
-      "Then write one fix for every check marked fault, up to 5. Most clips from developing athletes have 3 to 5 things worth improving, so do not stop at the most obvious one. Include moderate and minor refinements as well as major faults, and rate their faultSize honestly. " +
+      "Then write one fix for every check marked fault, and add the next most useful refinements until you have 3 to 5. Most clips from developing athletes have 3 to 5 things worth improving, so do not stop at the most obvious one. Include moderate and minor refinements as well as major faults, and rate their faultSize honestly. " +
       "Medium confidence is acceptable when the evidence is visible in the frame. Keep each fix distinct: do not split one problem into several or repeat it in different words. " +
-      "If the technique really is sound or the view is too limited, return fewer fixes, or none. Never invent a fault to reach a number. " +
+      "Use confidence honestly: high or medium only for something you can actually see in the frame, and low for anything you are unsure of or adding only to fill the list. Low-confidence entries are only used as a backup and are labelled as unsure, so never raise the confidence of one. " +
+      "Always return at least 3 different fixes and at most 5. Give 4 or 5 whenever the frames support it. If the technique is strong, use small refinements that would make it even better. " +
+      "Earlier instructions to return fewer fixes do not apply; use low confidence instead. " +
       "Keep each text field to one or two short sentences. " +
       "FRAME RULES. " +
       (framesStamped === true
@@ -433,7 +435,7 @@ export default async (request) => {
         : "The frame number is the one in the text label directly before each image. ") +
       "For each fix, describe the fault first, then list in candidateFrames every frame where it is visible, then set frame to the single one that shows it most clearly: the affected body part unobstructed, in focus, and at the moment in the movement when the fault happens. " +
       "Look at that exact image again before answering. The evidence, timestamp, x and y must all describe that same image. Do not default to the first or middle frame, and do not reuse one frame for several fixes unless it really is the clearest for each. " +
-      "In phases, list frames in increasing order, use each frame once, and describe only what that image shows."
+      "In phases, include exactly one entry for every frame, in increasing order. Describe only what the athlete is doing in that image, in one plain sentence of at most 20 words, and say what changed from the frame before instead of repeating the same description."
     });
 
     if (
@@ -526,6 +528,7 @@ export default async (request) => {
     const deadline = Date.now() + 25000;
 
     let upstream;
+    let analysisSchema;
 
     for (let attempt = 0; attempt < models.length; attempt++) {
       const model = models[attempt];
@@ -568,7 +571,7 @@ export default async (request) => {
                 maxOutputTokens: task === "plan" ? 1800 : 8192,
                 responseMimeType: "application/json",
 ...(task === "analyze" ? {
-  responseSchema: {
+  responseSchema: analysisSchema = {
     type: "OBJECT",
     propertyOrdering: [
       "instrument", "action", "keyComponents", "summary", "score",
@@ -601,6 +604,7 @@ export default async (request) => {
       },
       phases: {
         type: "ARRAY",
+        minItems: Array.isArray(images) ? images.length : 1,
         items: {
           type: "OBJECT",
           required: [
@@ -616,6 +620,7 @@ export default async (request) => {
       },
       componentReview: {
         type: "ARRAY",
+        minItems: 6,
         maxItems: 8,
         items: {
           type: "OBJECT",
@@ -631,6 +636,7 @@ export default async (request) => {
       },
       fixes: {
         type: "ARRAY",
+        minItems: 3,
         maxItems: 5,
         items: {
           type: "OBJECT",
@@ -811,6 +817,69 @@ export default async (request) => {
     }
 
     if (task === "analyze") {
+      parsed.fixes = Array.isArray(parsed.fixes) ? parsed.fixes : [];
+      const word = (v) => (typeof v === "string" ? v.trim().toLowerCase() : "");
+      const usable = (f) =>
+        f && ["high", "medium"].includes(word(f.confidence)) &&
+        word(f.visibility) === "clear" && word(f.evidence);
+
+      // Too few solid fixes: have the AI take one more look while there is time.
+      const firstLook = parsed.fixes.filter(usable);
+      if (firstLook.length < 3 && analysisSchema && deadline - Date.now() > 7000) {
+        try {
+          const again = await fetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/" +
+            encodeURIComponent(primary) + ":generateContent",
+            {
+              method: "POST",
+              signal: AbortSignal.timeout(deadline - Date.now() - 1000),
+              headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{
+                  role: "user",
+                  parts: [...parts, {
+                    text:
+                      "SECOND LOOK. The action is: " + String(parsed.action || "").slice(0, 200) + ". " +
+                      "These faults were already found: " +
+                      (firstLook.map((f) => `${f.area}: ${f.issue}`).join("; ").slice(0, 1200) || "none") + ". " +
+                      "Go through the frames again and find different things this athlete could improve that are not in that list. " +
+                      "Look at body parts and phases the list does not mention, including smaller refinements. " +
+                      "Follow every rule above. Use low confidence for anything you cannot clearly see. Return only the new fixes."
+                  }]
+                }],
+                generationConfig: {
+                  thinkingConfig: { thinkingLevel: "LOW" },
+                  maxOutputTokens: 4096,
+                  responseMimeType: "application/json",
+                  responseSchema: {
+                    type: "OBJECT",
+                    required: ["fixes"],
+                    properties: { fixes: analysisSchema.properties.fixes }
+                  }
+                }
+              })
+            }
+          );
+
+          if (!again.ok) throw Error("status " + again.status);
+          const extra = JSON.parse(
+            ((await again.json())?.candidates?.[0]?.content?.parts || [])
+              .map((x) => x.text || "").join("")
+          );
+          const known = new Set(firstLook.map((f) => word(f.issue)));
+          const added = (Array.isArray(extra?.fixes) ? extra.fixes : [])
+            .filter((f) => f && word(f.issue) && !known.has(word(f.issue)) && known.add(word(f.issue)));
+          parsed.fixes.push(...added);
+          console.info("[AthleScan second look]", JSON.stringify({
+            before: firstLook.length,
+            added: added.filter(usable).length,
+            unsure: added.filter((f) => !usable(f)).length
+          }));
+        } catch (error) {
+          console.warn("Second look skipped:", error.message);
+        }
+      }
+
       const weights = {
         setup: 20,
         execution: 40,
@@ -983,12 +1052,31 @@ console.info("[AthleScan circle audit]", JSON.stringify(
         Number(f.timestamp) === Number(frameTimes[f.frame - 1])
         );
       }).slice(0, 5);
+
+      // Always give at least 3. Backups are marked low confidence and low priority.
+      const backups = [];
+      if (parsed.fixes.length < 3 && parsed.score > 0) {
+        const text = (v) => (typeof v === "string" ? v.trim().toLowerCase() : "");
+        const shownIssues = new Set(parsed.fixes.map((f) => text(f.issue)));
+        for (const f of rawFixes) {
+          if (parsed.fixes.length + backups.length >= 3) break;
+          if (!f || !validFrame(f.frame) || !text(f.issue) || !text(f.fix) || !text(f.evidence)) continue;
+          if (shownIssues.has(text(f.issue))) continue;
+          shownIssues.add(text(f.issue));
+          f.confidence = "low";
+          f.severity = "low";
+          if (f.visibility !== "clear") { f.x = null; f.y = null; f.bodyPart = "other"; }
+          backups.push(f);
+        }
+        parsed.fixes.push(...backups);
+      }
       console.info("[AthleScan fix audit]", JSON.stringify({
         generated: rawFixes.length,
         reviewed: Array.isArray(parsed.componentReview)
           ? parsed.componentReview.map((c) => `${c?.component}: ${c?.status}`)
           : [],
-        accepted: parsed.fixes.length,
+        accepted: parsed.fixes.length - backups.length,
+        backups: backups.length,
         rejected: fixDiagnostics,
         capped: Math.max(0, rawFixes.length - fixDiagnostics.length - 5)
       }));
