@@ -601,6 +601,36 @@ function trimR(w){var a=$("t0"),b=$("t1");if(w===0&&+a.value>+b.value-.5)a.value
 $("t0").oninput=function(){trimR(0)};$("t1").oninput=function(){trimR(1)};
 $("rm").onclick=function(){var v=$("vid");v.pause();URL.revokeObjectURL(v.src);v.removeAttribute("src");v.load();v.classList.add("hide");$("trim").classList.add("hide");$("rm").classList.add("hide");$("file").value="";file=null;window.T0=0;window.T1=0;upd()};
 
+function pickTimes(samples,motion,start,end){
+  var span=end-start;
+  function even(a,z,n,burst){return Array.from({length:n},function(_,i){return {t:a+(z-a)*(i+.5)/n,burst:burst}})}
+  var peak=-1,best=0;
+  for(var i=0;i<samples.length;i++){
+    if(samples[i]<start+.2||samples[i]>end-.2)continue;
+    var s=((motion[i-1]||0)+motion[i]+(motion[i+1]||0))/3;
+    if(s>best){best=s;peak=samples[i]}
+  }
+  if(span<=1.6||peak<0)return even(start,end,12,"whole clip");
+  var from=Math.max(start,Math.min(peak-.6,end-1.2)),to=from+1.2;
+  var before=from-start>=.2?2:0,after=end-to>=.2?2:0;
+  return even(start,from,before,"before the action").concat(even(from,to,12-before-after,"main action"),even(to,end,after,"after the action"));
+}
+var PARTS={head:[0],left_shoulder:[11],right_shoulder:[12],left_elbow:[13],right_elbow:[14],left_wrist:[15],right_wrist:[16],left_hip:[23],right_hip:[24],left_knee:[25],right_knee:[26],left_ankle:[27],right_ankle:[28],left_foot:[31],right_foot:[32],hips:[23,24],torso:[11,12,23,24]};
+function pinPoint(fix,frame){
+  var ai=Number.isFinite(fix.x)&&Number.isFinite(fix.y)?{x:fix.x,y:fix.y}:null;
+  var ids=PARTS[fix.bodyPart],poses=frame.poses||[];
+  if(!ids)return ai;
+  var found=[];
+  poses.forEach(function(lm){
+    if(!ids.every(function(i){return lm[i]&&(lm[i].visibility||0)>=.6}))return;
+    var p={x:0,y:0};ids.forEach(function(i){p.x+=lm[i].x/ids.length;p.y+=lm[i].y/ids.length});
+    if(p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1)found.push(p);
+  });
+  if(!ai)return poses.length===1&&found.length?found[0]:null;
+  var near=null,dist=.25;
+  found.forEach(function(p){var d=Math.hypot(p.x-ai.x,p.y-ai.y);if(d<=dist){dist=d;near=p}});
+  return near||ai;
+}
 async function frames(n){
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
  const src=URL.createObjectURL(file);const wait=(event,action)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(Error('Video decoding timed out.'))},8000);function cleanup(){clearTimeout(timer);v.removeEventListener(event,ok);v.removeEventListener('error',bad)}function ok(){cleanup();resolve()}function bad(){cleanup();reject(Error('Could not decode video.'))}v.addEventListener(event,ok);v.addEventListener('error',bad);action()});
@@ -609,16 +639,15 @@ async function frames(n){
  const start=window.T0||0,end=Math.min(v.duration,window.T1||30);if(!(end>start))throw Error('Select a valid clip.');
  const c=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));c.width=Math.max(1,Math.round(v.videoWidth*scale));c.height=Math.max(1,Math.round(v.videoHeight*scale));const x=c.getContext('2d');
  const chosen=[];
-const span=end-start;
-const windowSize=Math.min(1.25,span/3);
-const times=Array.from({length:12},(_,i)=>{
-  const group=Math.floor(i/4);
-  const j=i%4;
-  const center=start+span*((group+0.5)/3);
-  return center+windowSize*(j/3-0.5);
-});
- for(const t of times){await wait('seeked',()=>{v.currentTime=t});x.drawImage(v,0,0,c.width,c.height);let url=c.toDataURL('image/jpeg',.88);for(const quality of [.78,.68,.58,.48,.38,.28]){if(url.length<=250000)break;url=c.toDataURL('image/jpeg',quality);}if(url.length>250000){const reduced=document.createElement('canvas');let factor=.8;do{reduced.width=Math.max(1,Math.floor(c.width*factor));reduced.height=Math.max(1,Math.floor(c.height*factor));reduced.getContext('2d').drawImage(c,0,0,reduced.width,reduced.height);url=reduced.toDataURL('image/jpeg',.68);factor*=.75;}while(url.length>250000&&factor>.05);}if(!url.startsWith('data:image/jpeg;base64,')||url.length>250000)throw Error('Could not prepare a video frame. Try a smaller clip.');chosen.push({t,url});}
- try{const vision=await Promise.race([import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm'),new Promise((_,r)=>setTimeout(()=>r(Error('Pose load timeout')),4000))]);const resolver=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');pose=await vision.PoseLandmarker.createFromOptions(resolver,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'IMAGE',numPoses:1});for(const f of chosen){await wait('seeked',()=>{v.currentTime=f.t});x.drawImage(v,0,0,c.width,c.height);const lm=pose.detect(c).landmarks[0];if(lm){const angle=(a,b,d)=>{if([a,b,d].some(i=>(lm[i].visibility||0)<.75))return null;const u=[(lm[a].x-lm[b].x)*c.width,(lm[a].y-lm[b].y)*c.height],w=[(lm[d].x-lm[b].x)*c.width,(lm[d].y-lm[b].y)*c.height];const q=Math.hypot(...u)*Math.hypot(...w);return q?Math.round(Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1])/q)))*180/Math.PI):null};f.pose={leftElbow:angle(11,13,15),rightElbow:angle(12,14,16),leftKnee:angle(23,25,27),rightKnee:angle(24,26,28)};}}}catch(e){console.warn('Pose unavailable; using images',e)}
+ const samples=[],motion=[];
+ try{
+  const small=document.createElement('canvas');small.width=96;small.height=Math.max(1,Math.round(96*c.height/c.width));const sx=small.getContext('2d',{willReadFrequently:true});
+  const count=Math.min(90,Math.max(24,Math.round((end-start)*10)));let last=null;
+  for(let i=0;i<count;i++){const t=start+(end-start)*(i+.5)/count;await wait('seeked',()=>{v.currentTime=t});sx.drawImage(v,0,0,small.width,small.height);const d=sx.getImageData(0,0,small.width,small.height).data;let sum=0;if(last){for(let k=0;k<d.length;k+=4)sum+=Math.abs(d[k+1]-last[k+1])}samples.push(t);motion.push(sum/(d.length/4));last=d}
+ }catch(e){console.warn('Motion scan failed; using even spacing',e);samples.length=0;motion.length=0}
+ const picked=pickTimes(samples,motion,start,end),times=picked.map(p=>p.t);
+ for(const t of times){await wait('seeked',()=>{v.currentTime=t});x.drawImage(v,0,0,c.width,c.height);let url=c.toDataURL('image/jpeg',.88);for(const quality of [.78,.68,.58,.48,.38,.28]){if(url.length<=250000)break;url=c.toDataURL('image/jpeg',quality);}if(url.length>250000){const reduced=document.createElement('canvas');let factor=.8;do{reduced.width=Math.max(1,Math.floor(c.width*factor));reduced.height=Math.max(1,Math.floor(c.height*factor));reduced.getContext('2d').drawImage(c,0,0,reduced.width,reduced.height);url=reduced.toDataURL('image/jpeg',.68);factor*=.75;}while(url.length>250000&&factor>.05);}if(!url.startsWith('data:image/jpeg;base64,')||url.length>250000)throw Error('Could not prepare a video frame. Try a smaller clip.');chosen.push({t,url,burst:picked[chosen.length].burst});}
+ try{const vision=await Promise.race([import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm'),new Promise((_,r)=>setTimeout(()=>r(Error('Pose load timeout')),4000))]);const resolver=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');pose=await vision.PoseLandmarker.createFromOptions(resolver,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'IMAGE',numPoses:3});for(const f of chosen){await wait('seeked',()=>{v.currentTime=f.t});x.drawImage(v,0,0,c.width,c.height);const found=pose.detect(c).landmarks;f.poses=found;const tall=p=>Math.max(...p.map(q=>q.y))-Math.min(...p.map(q=>q.y));const lm=found.slice().sort((p,q)=>tall(q)-tall(p))[0];if(lm){const angle=(a,b,d)=>{if([a,b,d].some(i=>(lm[i].visibility||0)<.75))return null;const u=[(lm[a].x-lm[b].x)*c.width,(lm[a].y-lm[b].y)*c.height],w=[(lm[d].x-lm[b].x)*c.width,(lm[d].y-lm[b].y)*c.height];const q=Math.hypot(...u)*Math.hypot(...w);return q?Math.round(Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1])/q)))*180/Math.PI):null};f.pose={leftElbow:angle(11,13,15),rightElbow:angle(12,14,16),leftKnee:angle(23,25,27),rightKnee:angle(24,26,28)};}}}catch(e){console.warn('Pose unavailable; using images',e)}
  return chosen;
  }finally{pose?.close();v.removeAttribute('src');v.load();URL.revokeObjectURL(src)}
 }
@@ -648,22 +677,17 @@ function criteriaFor(s,focus){
 function mk(fr,part,prior){
   var list=fr.map(function(f,i){return "Frame "+(i+1)+" = "+f.t.toFixed(2)+" seconds into the original video"}).join("; ");
   return "You are a careful youth sports technique analyst. These are "+fr.length+" ORDERED still images from ONE clip. "+list+".\n"+
-  criteriaFor(sport,$("focus").value)+"\nOptional estimated 2D joint angles (not 3D, null means unavailable): "+JSON.stringify(fr.map(f=>f.pose||null))+"\nRate visible technique only: setup, execution, control, finish each 0–100 or null if not visible. Return rubric with these four keys. Do not judge appearance or body shape."+"\nAthlete notes: "+($("notes").value||"none")+
+  criteriaFor(sport,$("focus").value)+"\nEach image label gives its burst and, when available, estimated 2D joint angles (not 3D, null means unavailable) for the largest detected person.\nRate visible technique only: setup, execution, control, finish each 0–100 or null if not visible. Return rubric with these four keys. Do not judge appearance or body shape."+"\nAthlete notes: "+($("notes").value||"none")+
   (prior?"\nPrior observations (avoid duplicate findings): "+prior:"")+
   "\nFirst identify the actual visible action and distinguish full strokes from isolated drills. Follow the same athlete across frames; if multiple athletes are present and the target is unclear, state that limitation and omit uncertain findings. For swimming, distinguish breaststroke from freestyle: do not use body-roll breathing cues for breaststroke. A head obscured by spray cannot establish excessive head lift; hidden hips cannot establish hip drop. Analyze the visible progression across frames, assigning each frame a movement phase such as setup, execution, or follow-through. Only infer motion between frames when supported; do not claim continuous video observation. Compare the exact action against sport-specific established technique principles, not an imaginary professional video. "+
- "Treat the three groups of four nearby frames as separate movement sequences, not a continuous sequence across the gaps. Systematically evaluate all 12 supplied frames across all three groups. Compare recurring technique patterns between groups, but only assess movement timing within a group when the relevant phases are visible. Use the clearest supporting frame for each distinct technical issue. Before reporting each fix, inspect its exact referenced image again and reject it if the claimed feature is not clearly visible. For every accepted fix, independently locate the specific body part, equipment component, or movement region associated with the technical issue in the referenced frame. When that region can be reliably located, provide numeric x and y coordinates normalized between 0 and 1 relative to the entire image, with the top-left corner at (0,0) and the bottom-right corner at (1,1). Center the coordinates on the specific affected region rather than the entire athlete. Do not reuse coordinates from another finding unless both findings genuinely concern the same location in the same frame. Both high-confidence and medium-confidence fixes should include coordinates whenever reliable localization is possible. For every accepted fix, locate the specific affected body part, equipment component, or movement region in the exact referenced frame. If the affected region is clearly visible and reliably identifiable, you must provide both x and y as numeric coordinates between 0 and 1. Verify both coordinates independently before finalizing each fix. Never return only one coordinate. Return null for both coordinates only when reliable localization is genuinely impossible. Apply these requirements universally across all sports, techniques, equipment, camera angles, and athlete orientations. Never fabricate coordinates or introduce unsupported technique corrections to satisfy these requirements. Never copy placeholder coordinates from the example response or invent coordinates to satisfy the output format. Each finding must cite one of the supplied frame indices AND its exact provided timestamp, copied from the frame list. If you cannot substantiate a finding in a frame, omit it. If camera angle or occlusion prevents a reliable judgment, say so. Avoid fabricated numerical measurements. For each fix, provide evidence describing the visible observation in that exact frame, visibility clear or uncertain, and timestamp copied from the frame label. Omit fixes involving obscured or invisible anatomy. "+
+ "Frames are in chronological order and grouped by the burst named in each label. The main action burst is densely sampled around the largest movement, which may not be the skill itself, so confirm that from the images. Time gaps differ between frames. Evaluate all 12 frames, and list phases in frame order. Use the clearest supporting frame for each distinct technical issue. Before reporting each fix, inspect its exact referenced image again and reject it if the claimed feature is not clearly visible. For every accepted fix, independently locate the specific body part, equipment component, or movement region associated with the technical issue in the referenced frame. When that region can be reliably located, provide numeric x and y coordinates normalized between 0 and 1 relative to the entire image, with the top-left corner at (0,0) and the bottom-right corner at (1,1). Center the coordinates on the specific affected region rather than the entire athlete. Do not reuse coordinates from another finding unless both findings genuinely concern the same location in the same frame. Both high-confidence and medium-confidence fixes should include coordinates whenever reliable localization is possible. For every accepted fix, locate the specific affected body part, equipment component, or movement region in the exact referenced frame. If the affected region is clearly visible and reliably identifiable, you must provide both x and y as numeric coordinates between 0 and 1. Verify both coordinates independently before finalizing each fix. Never return only one coordinate. Return null for both coordinates only when reliable localization is genuinely impossible. Apply these requirements universally across all sports, techniques, equipment, camera angles, and athlete orientations. Never fabricate coordinates or introduce unsupported technique corrections to satisfy these requirements. Never invent coordinates. Each finding must cite one of the supplied frame indices AND its exact provided timestamp, copied from the frame list. If you cannot substantiate a finding in a frame, omit it. If camera angle or occlusion prevents a reliable judgment, say so. Avoid fabricated numerical measurements. For each fix, provide evidence describing the visible observation in that exact frame, visibility clear or uncertain, and timestamp copied from the frame label. Omit fixes involving obscured or invisible anatomy. "+
   "Include 1-3 real strengths. Systematically inspect all supplied frames and every relevant sport-specific technique checkpoint before selecting priority fixes. "+
 "Aim to identify 3-5 distinct, actionable technique fixes when supported by clear visual evidence. Examine preparation, execution, recovery, alignment, coordination, and timing wherever visible and relevant. "+
 "Do not stop after identifying the first valid issue. Continue evaluating the remaining frames and technique checkpoints. "+
 "Rank fixes from highest to lowest expected performance impact. Each fix must address a distinct technical issue and include specific coaching cues, optional drills, and the relevant sport-specific criterion. "+
 "Return fewer than 3 fixes if insufficient reliable evidence exists. Never invent errors, duplicate findings, or lower confidence requirements to meet a numerical target. "+
   "If the skill or athlete cannot be evaluated, set score 0, fixes [], and explain why. Score is an approximate qualitative estimate, not an instrument measurement. "+
-  "Reply ONLY with valid JSON: "+
-  JSON.stringify({instrument:"visible instrument or unknown",action:"identified action",summary:"two concise sentences",score:75,rubric:{setup:75,execution:75,control:75,finish:75},strengths:["visible strength"],phases:[{frame:1,phase:"setup",observation:"what is visible",confidence:"high"}],fixes:[
-{frame:1,timestamp:fr[0].t.toFixed(2),evidence:"first distinct visible observation",visibility:"clear",x:0.42,y:0.35,area:"first relevant body part or phase",issue:"first technical issue",criterion:"relevant sport-specific technique criterion",fix:"specific coaching cue",drill:"simple safe drill",severity:"high",confidence:"high"},
-{frame:2,timestamp:fr[1].t.toFixed(2),evidence:"second distinct visible observation",visibility:"clear",x:0.61,y:0.48,area:"second relevant body part or phase",issue:"different technical issue",criterion:"relevant sport-specific technique criterion",fix:"different coaching cue",drill:"simple safe drill",severity:"medium",confidence:"high"},
-{frame:3,timestamp:fr[2].t.toFixed(2),evidence:"third distinct visible observation",visibility:"clear",x:0.53,y:0.72,area:"third relevant body part or phase",issue:"another distinct technical issue",criterion:"relevant sport-specific technique criterion",fix:"specific coaching cue",drill:"simple safe drill",severity:"medium",confidence:"medium"}
-]})+
+  "Reply with JSON matching the response schema. Write the summary in two concise sentences. Copy each fix timestamp from its frame label. For each fix, set bodyPart to the joint or region the fix concerns, using the athlete\u2019s own left and right; use other for equipment, a ball, the ground or anything not listed. "+
   "\nUse frame indices from 1 to "+fr.length+". Confidence must be high, medium, or low; do not report low-confidence fixes as facts.";
 }
 function merge(a,b,per){
@@ -686,7 +710,7 @@ try{
 var fr=await frames(12);
 $("msg").textContent="Checking your analysis limit…";var reserved=await apiTask({task:"reserve"});reservationId=reserved.reservationId;quotaRemaining=reserved.remaining;upd();
 $("msg").textContent="Analyzing your clip…";$("pb").style.width="45%";
-var data=await apiTask({task:"analyze",reservationId:reservationId,sport:sport,prompt:mk(fr,"full",""),images:fr.map(f=>f.url),frameTimes:fr.map(f=>f.t.toFixed(2))});
+var data=await apiTask({task:"analyze",reservationId:reservationId,sport:sport,prompt:mk(fr,"full",""),images:fr.map(f=>f.url),frameNotes:fr.map(f=>"Burst: "+f.burst+". Joint angles: "+JSON.stringify(f.pose||null)),frameTimes:fr.map(f=>f.t.toFixed(2))});
 var r=data.result;
 if(!data.completed)throw Error("Analysis was not saved.");
 var finalized=data;
@@ -745,7 +769,7 @@ var f=el("div","card");f.appendChild(el("h2",null,"Fix these first"));
 if(x.evidence)d.appendChild(el("p","ref","Visible evidence: "+x.evidence));
 if(x.criterion)d.appendChild(el("p","ref","Technique checkpoint: "+x.criterion));
 if(x.confidence)d.appendChild(el("div","tag","Observation confidence: "+x.confidence));
-var fm=fr[Math.max(0,Math.min(fr.length-1,(x.frame||1)-1))];d.appendChild(el("div","tag","Video timestamp: "+fm.t.toFixed(2)+"s · sampled frame "+x.frame));
+var fm=fr[Math.max(0,Math.min(fr.length-1,(x.frame||1)-1))];var pt=pinPoint(x,fm);x.x=pt?pt.x:null;x.y=pt?pt.y:null;d.appendChild(el("div","tag","Video timestamp: "+fm.t.toFixed(2)+"s · sampled frame "+x.frame));
 var w=el("div","fr"),im=new Image();im.src=fm.url;im.alt="Frame at "+fm.t.toFixed(1)+" seconds";w.appendChild(im);
 console.info("[AthleScan frontend circle audit]", {
   frame: x.frame,
