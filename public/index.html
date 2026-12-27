@@ -836,6 +836,20 @@ html body #v-how#v-how .steps>section.card:last-child{margin-bottom:0}
 html body #v-how#v-how .steps>.card:nth-of-type(n) h2::before{top:-18px;left:50%;right:auto;margin-left:-17px}
 }
 </style>
+<style id="sign-in-gates">
+#v-dashboard{position:relative}
+#v-dashboard.locked>*:not(.dashboard-head):not(#dash-lock){filter:blur(11px);opacity:.6;pointer-events:none;user-select:none;-webkit-user-select:none}
+html body #v-dashboard #dash-lock:not(.hide){position:absolute;z-index:5;left:50%;top:clamp(270px,27vw,350px);transform:translateX(-50%);width:min(460px,100%)}
+#dash-lock,#guest-gate{box-sizing:border-box;padding:32px 28px;text-align:center;background:#14070a;border:1px solid #f03a4566;border-radius:24px;box-shadow:0 24px 80px #000c,0 0 50px #e0202f33}
+#guest-gate{margin-top:18px}
+#dash-lock.hide,#guest-gate.hide,#guest-note.hide{display:none!important}
+.lock-icon{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 14px;border-radius:50%;background:#d3202d;color:#fff;box-shadow:0 0 22px #f03a4580}
+html body .v :is(#dash-lock,#guest-gate) h2{margin:0 0 8px;font-size:22px;font-weight:700;line-height:1.3;text-align:center}
+html body .v :is(#dash-lock,#guest-gate) p{max-width:44ch;margin:0 auto!important;color:#d9c3c6;text-align:center}
+html body .v #dash-lock .btn{margin:20px auto 0}
+html body .v :is(#dash-lock-status,#guest-gate-status):not(:empty){margin-top:12px!important;color:#ffa3a8}
+html body #v-analyze #guest-note{margin:12px auto 0!important;font-size:14px;color:#c3adb0;text-align:center}
+</style>
 </head>
 <body>
 <main>
@@ -877,14 +891,17 @@ html body #v-how#v-how .steps>.card:nth-of-type(n) h2::before{top:-18px;left:50%
 <h2 class="lbl" style="margin:18px 0 0">Notes (optional)</h2>
 <textarea id="notes" placeholder="e.g. I’m left-handed, I lose power at the end, focus on my footwork"></textarea>
 </section></div>
+<div id="guest-gate" class="hide" role="status"><div class="lock-icon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h2>You’ve used your free guest analysis</h2><p>Sign in with Google to keep going. It’s free, you get up to 6 analyses every 12 hours, and new results are saved to your dashboard.</p><p id="guest-gate-status"></p></div>
 <button class="btn" id="go" disabled>Start analysis</button>
+<p id="guest-note" class="hide">Guests get 1 free analysis. Sign in with Google to do more.</p>
 
 <section class="card hide" id="busy"><div class="status" id="msg">Starting…</div><div class="bar"><i id="pb"></i></div></section>
 <section id="out" class="hide"></section>
 </div>
 
 
-<div id="v-report" class="v hide"><button class="btn ghost" onclick="tab('dashboard')">← Back to dashboard</button><div id="saved-report"></div></div><div id="v-dashboard" class="v hide">
+<div id="v-report" class="v hide"><button class="btn ghost" onclick="tab('dashboard')">← Back to dashboard</button><div id="saved-report"></div></div><div id="v-dashboard" class="v hide locked">
+<div id="dash-lock"><div class="lock-icon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h2>Sign in to view your dashboard</h2><p id="dash-lock-text">Checking your account…</p><button class="btn" id="dash-signin" type="button" disabled>Sign in with Google</button><p id="dash-lock-status" role="status"></p></div>
   <div class="dashboard-head"><div><h1>Dashboard</h1><p class="sub">Your technique analysis history and progress, in one place.</p></div></div>
   <div id="dashboard-message" class="ref" role="status">Loading your history…</div>
   <div class="dashboard-stats">
@@ -954,27 +971,29 @@ function drawCats(){var c=$("cats");c.textContent="";["All"].concat(CATN).forEac
 var GEN=["Overall technique","Balance & posture","Power / speed","Footwork","Follow-through"];
 var BP="Marching Band,Dance,Ballet,Breakdancing,Gymnastics,Cheerleading,Acrobatics,Trampoline,Diving,Skateboarding,Surfing,Snowboarding,Skiing,Figure Skating,Speed Skating,Roller Skating,Archery,Golf,Bowling,Darts,Billiards,Sport Shooting,Rock Climbing,Bouldering,Yoga,Pilates,Tai Chi,Barre,Horseback Riding,Polo,Stand-Up Paddleboarding,Wakeboarding,Water Skiing,Windsurfing,Kitesurfing,Sailing,Weightlifting,Powerlifting,Strongman,Bodybuilding,Rowing,Running,Track & Field,Cycling,BMX,Motocross,Parkour,Calisthenics,Kettlebell,Capoeira,Aikido,Judo,Karate,Taekwondo,Kung Fu,Fencing,Aerial Silks,Pole Fitness,Curling,Skeleton,Luge,Mountaineering,Disc Golf,Baton Twirling,Color Guard,Jump Rope,Aerobics".split(",");
 function refFor(s){var k=Object.keys(REF).filter(function(k){return k.toLowerCase().indexOf(s.toLowerCase())===0})[0];return k?REF[k]:null}
-var authUser=null,authReady=false,quotaRemaining=null,quotaRetryAt=null,analysisRunning=false;
+var authUser=null,authReady=false,quotaRemaining=null,quotaRetryAt=null,analysisRunning=false,guestLocked=false;
 function limitMessage(){return "User limit reached. Try again at "+new Date(quotaRetryAt).toLocaleString()+"."}
-function upd(){var b=$("go");if(quotaRetryAt&&Date.now()>=new Date(quotaRetryAt).getTime()){quotaRetryAt=null;quotaRemaining=null;if(authReady)refreshQuota()}b.disabled=analysisRunning||!(file&&sport&&$("focus").value.trim())||!authReady||!!quotaRetryAt;b.setAttribute("aria-busy",String(analysisRunning));b.textContent=analysisRunning?"Analyzing…":quotaRetryAt?limitMessage():!authReady?"Loading account…":!sport?"Pick a sport first":!$("focus").value.trim()?"Enter an analysis focus first":!file?"Add a clip first":"Start analysis";updateAccountPanel()}
+function upd(){var b=$("go");if(quotaRetryAt&&Date.now()>=new Date(quotaRetryAt).getTime()){quotaRetryAt=null;quotaRemaining=null;if(authReady)refreshQuota()}var gate=guestLocked&&!authUser&&!analysisRunning;b.disabled=!gate&&(analysisRunning||!(file&&sport&&$("focus").value.trim())||!authReady||!!quotaRetryAt);$("guest-gate").classList.toggle("hide",!gate);$("guest-note").classList.toggle("hide",!authReady||!!authUser||gate||analysisRunning);b.setAttribute("aria-busy",String(analysisRunning));b.textContent=analysisRunning?"Analyzing…":gate?"Sign in with Google":quotaRetryAt?limitMessage():!authReady?"Loading account…":!sport?"Pick a sport first":!$("focus").value.trim()?"Enter an analysis focus first":!file?"Add a clip first":"Start analysis";updateAccountPanel()}
 function updateAccountPanel(){if(!$('account-status'))return;
 $('account-toggle').textContent=authUser?(authUser.email?authUser.email.split('@')[0]:(authUser.displayName||'Signed In')):'Sign In';
-$('account-status').textContent=!authReady?'Loading account…':authUser?'Signed in as '+(authUser.email||'Google user'):'Guest user — sign in with Google or continue analyzing as a guest.';
-$('account-quota').textContent=quotaRetryAt?limitMessage():(quotaRemaining===null?'6 analyses per rolling 12 hours.':quotaRemaining+' of 6 analyses available (rolling 12 hours).');
-$('quota-count').textContent=(quotaRemaining===null?'—':quotaRemaining)+' / 6';$('quota-segments').innerHTML=Array.from({length:6},function(_,i){return '<i class="'+(quotaRemaining!==null&&i<quotaRemaining?'filled':'')+'"></i>'}).join('');
+$('account-status').textContent=!authReady?'Loading account…':authUser?'Signed in as '+(authUser.email||'Google user'):(guestLocked?'You’ve used your free guest analysis. Sign in with Google to keep going.':'You’re a guest. Guests get 1 free analysis. Sign in for more and to use your dashboard.');
+var max=authUser?6:1;$('account-quota').textContent=quotaRetryAt?limitMessage():!authUser?(guestLocked?'0 of 1 guest analysis left.':'1 guest analysis available.'):(quotaRemaining===null?'6 analyses per rolling 12 hours.':quotaRemaining+' of 6 analyses available (rolling 12 hours).');
+$('quota-count').textContent=(quotaRemaining===null?'—':quotaRemaining)+' / '+max;$('quota-segments').innerHTML=Array.from({length:max},function(_,i){return '<i class="'+(quotaRemaining!==null&&i<quotaRemaining?'filled':'')+'"></i>'}).join('');
 $('account-signin').classList.toggle('hide',!authReady||!!authUser);
 $('account-signout').classList.toggle('hide',!authUser)}
 async function getToken(){return authUser?await authUser.getIdToken():null}
 function cleanErr(m){m=String(m==null?"":m);return m.replace(/GEMINI_API_KEY/gi,"the AI API key").replace(/(^|[.!?]\s+)[\w\/-]*gemini(?:[\w-]|\.(?=\d))*/gi,"$1The AI service").replace(/[\w\/-]*gemini(?:[\w-]|\.(?=\d))*/gi,"the AI service")}
-async function apiTask(body){var token=await getToken();var response=await fetch("/.netlify/functions/analyze",{method:"POST",credentials:"same-origin",headers:Object.assign({"Content-Type":"application/json"},token?{"Authorization":"Bearer "+token}:{}),body:JSON.stringify(body)});var data=await response.json().catch(function(){return {error:"Unexpected server response."}});if(response.status===429&&data.retryAt){quotaRetryAt=data.retryAt;quotaRemaining=0;upd()}if(!response.ok)throw Error(cleanErr(data.error||(response.status===503?"Server is currently experiencing high demand. Please try again later.":"Request failed.")));return data}
+async function apiTask(body){var token=await getToken();var response=await fetch("/.netlify/functions/analyze",{method:"POST",credentials:"same-origin",headers:Object.assign({"Content-Type":"application/json"},token?{"Authorization":"Bearer "+token}:{}),body:JSON.stringify(body)});var data=await response.json().catch(function(){return {error:"Unexpected server response."}});if(data.guestLimit&&!authUser){guestLocked=true;quotaRemaining=0;upd()}if(response.status===429&&data.retryAt){quotaRetryAt=data.retryAt;quotaRemaining=0;upd()}if(!response.ok)throw Error(cleanErr(data.error||(response.status===503?"Server is currently experiencing high demand. Please try again later.":"Request failed.")));return data}
 $("account-toggle").onclick=function(){var panel=$("account-panel");panel.classList.toggle("hide");$("account-toggle").setAttribute("aria-expanded",String(!panel.classList.contains("hide")))};
 function closeAccount(){ $("account-panel").classList.add("hide");$("account-toggle").setAttribute("aria-expanded","false") }
 document.addEventListener("click",function(e){if(!e.target.closest("#account-panel,#account-toggle"))closeAccount()});document.addEventListener("keydown",function(e){if(e.key==="Escape")closeAccount()});
-$("account-signin").onclick=async function(){try{var f=window.athleFirebase;if(!f)throw Error("Google sign-in is still loading. Try again.");await f.signInWithPopup(f.auth,new f.GoogleAuthProvider())}catch(e){$("account-status").textContent=e.code==="auth/popup-blocked"?"Allow popups for this website and try again.":cleanErr(e.message||"Google sign-in failed.")}};
+async function googleSignIn(status){if(status)status.textContent="";try{var f=window.athleFirebase;if(!f)throw Error("Google sign-in is still loading. Try again.");await f.signInWithPopup(f.auth,new f.GoogleAuthProvider())}catch(e){if(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request")return;if(status)status.textContent=e.code==="auth/popup-blocked"?"Allow popups for this website and try again.":cleanErr(e.message||"Google sign-in failed.")}}
+$("account-signin").onclick=function(){googleSignIn($("account-status"))};
+$("dash-signin").onclick=function(){googleSignIn($("dash-lock-status"))};
 $("account-signout").onclick=async function(){if(window.athleFirebase)await window.athleFirebase.signOut(window.athleFirebase.auth)};
-function initFirebaseAuth(){var f=window.athleFirebase;if(!f)return;f.onAuthStateChanged(f.auth,function(user){authUser=user;authReady=true;quotaRemaining=null;quotaRetryAt=null;upd();refreshQuota()},function(error){authReady=false;$("account-status").textContent=error.message;upd()})}
+function initFirebaseAuth(){var f=window.athleFirebase;if(!f)return;f.onAuthStateChanged(f.auth,function(user){authUser=user;authReady=true;quotaRemaining=null;quotaRetryAt=null;guestLocked=false;upd();refreshQuota();if(!user&&!$("v-report").classList.contains("hide"))tab("dashboard");else if(!$("v-dashboard").classList.contains("hide")||!user)loadDashboard()},function(error){authReady=false;$("account-status").textContent=error.message;upd()})}
 if(window.athleFirebase)initFirebaseAuth();else window.addEventListener("athle-firebase-ready",initFirebaseAuth,{once:true});
-async function refreshQuota(){try{var data=await apiTask({task:"status"});quotaRemaining=data.remaining;quotaRetryAt=data.retryAt&&data.remaining===0?data.retryAt:null;upd()}catch(e){console.warn("Could not refresh quota:",e);$("account-quota").textContent="Could not check usage. Try again later."}}
+async function refreshQuota(){try{var data=await apiTask({task:"status"});quotaRemaining=data.remaining;guestLocked=!authUser&&!!data.guestLimit;quotaRetryAt=data.retryAt&&data.remaining===0?data.retryAt:null;upd()}catch(e){console.warn("Could not refresh quota:",e);$("account-quota").textContent="Could not check usage. Try again later."}}
 function lst(){var q=$("q").value.trim().toLowerCase();$("cats").classList.toggle("off",!!q);sp.textContent="";var m=SP.filter(function(x){return x.n.toLowerCase().indexOf(q)>-1&&(q||cat==="All"||CAT[x.n]===cat)}),ex=false;
 m.forEach(function(x){if(x.n.toLowerCase()===q)ex=true;var b=document.createElement("button");b.className="chip";b.textContent=x.n;b.setAttribute("aria-pressed",x.n===sport);b.onclick=function(){choose(x.n,x.s)};sp.appendChild(b)});
 if(q&&!ex){var c=document.createElement("button");c.className="chip s";var nm=$("q").value.trim();c.textContent="Use “"+nm+"” as my sport";c.onclick=function(){choose(nm,GEN)};sp.appendChild(c)}}
@@ -1090,6 +1109,7 @@ function merge(a,b,per){
     fixes:all};
 }
 $("go").onclick=async function(){
+if(guestLocked&&!authUser){googleSignIn($("guest-gate-status"));return}
 if(!$("focus").value.trim()){upd();$("focus").focus();return;}
 if(analysisRunning)return;
 analysisRunning=true;upd();$("out").classList.add("hide");$("busy").classList.remove("hide");$("msg").textContent="Grabbing key frames…";$("pb").style.width="5%";
@@ -1202,9 +1222,14 @@ setInterval(function(){if(Date.now()-last<5000||document.hidden)return;var w=g.c
 
 async function loadDashboard(){
   var message=$("dashboard-message"), rows=[];
+  var user=authUser,locked=!user;
+  $("v-dashboard").classList.toggle("locked",locked);$("dash-lock").classList.toggle("hide",!locked);
+  [].forEach.call($("v-dashboard").children,function(x){if(x.id!=="dash-lock"&&!x.classList.contains("dashboard-head"))x.inert=locked});
+  $("dash-lock-text").textContent=authReady?"Your scores, progress chart and saved feedback are kept with your Google account.":"Checking your account…";$("dash-signin").disabled=!authReady;
   message.textContent="Loading your saved analyses…";
-  try{var data=await apiTask({task:"history"});rows=Array.isArray(data.analyses)?data.analyses:[];message.textContent=rows.length?"Your latest saved results":"No saved analyses yet. Complete an analysis to start tracking progress."}
-  catch(error){message.textContent=cleanErr(error.message||"Could not load dashboard.");return}
+  if(locked){message.textContent="Dashboard preview";rows=[84,80,77,73].map(function(s,i){return {sport:i%2?"Soccer":"Basketball",action:"Sample",score:s,created_at:Date.now()-i*864e5}})}
+  else try{var data=await apiTask({task:"history"});if(authUser!==user)return;rows=Array.isArray(data.analyses)?data.analyses:[];message.textContent=rows.length?"Your latest saved results":"No saved analyses yet. Complete an analysis to start tracking progress."}
+  catch(error){if(authUser!==user)return;["db-total","db-average","db-sports","db-top"].forEach(function(k){$(k).textContent="—"});$("db-recent").textContent="";$("db-sport-tabs").textContent="";$("db-chart").textContent="";message.textContent=cleanErr(error.message||"Could not load dashboard.");return}
   var scores=rows.map(function(x){return Number(x.score)}).filter(function(x){return Number.isFinite(x)&&x>=0&&x<=100});
   $("db-total").textContent=rows.length;
   $("db-average").textContent=scores.length?Math.round(scores.reduce(function(a,b){return a+b},0)/scores.length):"—";
