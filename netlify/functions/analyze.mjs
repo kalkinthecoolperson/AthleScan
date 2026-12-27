@@ -61,7 +61,7 @@ export default async (request) => {
       const value = await signGuestCookie(guestId, secret);
       guestCookie =
         "athlescan_guest=" + encodeURIComponent(value) +
-        "; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax";
+        "; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax";
     }
   }
 
@@ -72,6 +72,28 @@ export default async (request) => {
     Authorization: "Bearer " + serviceKey,
     "Content-Type": "application/json"
   };
+
+  // Guests get one completed analysis; after that they must sign in.
+  const isGuest = userId.startsWith("guest:");
+  const GUEST_LIMIT_MESSAGE =
+    "You've used your free guest analysis. Sign in with Google to keep analyzing.";
+
+  async function guestAnalysisUsed() {
+    const r = await fetch(
+      supabaseUrl + "/rest/v1/athlescan_analysis_history?" +
+      new URLSearchParams({ user_id: "eq." + userId, select: "id", limit: "1" }),
+      { headers: serviceHeaders, signal: AbortSignal.timeout(5000) }
+    );
+    if (!r.ok) throw Error("Guest usage check failed: " + r.status);
+    return (await r.json()).length > 0;
+  }
+
+  if (isGuest && (task === "history" || task === "delete")) {
+    return respond({
+      error: "Sign in with Google to view your dashboard.",
+      signInRequired: true
+    }, 401);
+  }
 
   const validReservationId = (value) =>
     typeof value === "string" &&
@@ -129,6 +151,12 @@ export default async (request) => {
 
   if (task === "status" || task === "reserve") {
     try {
+      if (isGuest && await guestAnalysisUsed()) {
+        return task === "status"
+          ? respond({ remaining: 0, retryAt: null, guestLimit: true })
+          : respond({ error: GUEST_LIMIT_MESSAGE, guestLimit: true, remaining: 0 }, 403);
+      }
+
       const rpc = task === "status"
         ? "athlescan_v2_status"
         : "athlescan_v2_reserve";
@@ -151,7 +179,7 @@ export default async (request) => {
 
       if (task === "status") {
         return respond({
-          remaining: data.remaining,
+          remaining: isGuest ? Math.min(1, data.remaining) : data.remaining,
           retryAt: data.retry_at
         });
       }
@@ -171,7 +199,7 @@ export default async (request) => {
 
       return respond({
         reservationId: data.reservation_id,
-        remaining: data.remaining
+        remaining: isGuest ? 0 : data.remaining
       });
 
     } catch (e) {
@@ -449,6 +477,12 @@ export default async (request) => {
     }
 
     try {
+      // Checked again here in case a second tab finished an analysis first.
+      if (isGuest && await guestAnalysisUsed()) {
+        await releaseFailedAnalysis();
+        return respond({ error: GUEST_LIMIT_MESSAGE, guestLimit: true }, 403);
+      }
+
       if (await updateReservation("athlescan_v2_claim") !== true) {
         return respond({
           error: "Analysis already started or expired. Refresh and try again."
