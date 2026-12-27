@@ -10,7 +10,7 @@ export default async (request) => {
     return json({ error: "The request was not valid JSON." }, 400);
   }
 
-  const { task, prompt, images, frameTimes, reservationId, rating, sport, result } = body || {};
+  const { task, prompt, images, frameTimes, frameNotes, reservationId, rating, sport, result } = body || {};
   const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const firebaseProject = "athlescan-auth";
@@ -421,7 +421,8 @@ export default async (request) => {
 
       const data = image.slice(image.indexOf(",") + 1);
 
-      parts.push({ text: `Frame ${i + 1} at ${frameTimes[i]} seconds` });
+      const note = typeof frameNotes?.[i] === "string" ? frameNotes[i].slice(0, 300) : "";
+      parts.push({ text: `Frame ${i + 1} at ${frameTimes[i]} seconds${note ? ". " + note : ""}` });
       parts.push({
         inlineData: {
           mimeType: "image/jpeg",
@@ -561,7 +562,7 @@ export default async (request) => {
           required: [
             "frame", "timestamp", "evidence",
             "visibility", "x", "y", "area",
-            "issue", "criterion", "fix", "drill",
+            "issue", "criterion", "fix", "drill", "bodyPart",
             "severity", "confidence"
           ],
           properties: {
@@ -582,6 +583,13 @@ export default async (request) => {
               maximum: 1
             },
             area: { type: "STRING" },
+            bodyPart: {
+              type: "STRING",
+              enum: ["head", "left_shoulder", "right_shoulder", "left_elbow", "right_elbow",
+                "left_wrist", "right_wrist", "left_hip", "right_hip", "hips", "torso",
+                "left_knee", "right_knee", "left_ankle", "right_ankle",
+                "left_foot", "right_foot", "other"]
+            },
             issue: { type: "STRING" },
             criterion: { type: "STRING" },
             fix: { type: "STRING" },
