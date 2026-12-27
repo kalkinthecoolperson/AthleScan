@@ -987,7 +987,18 @@ async function apiTask(body){var token=await getToken();var response=await fetch
 $("account-toggle").onclick=function(){var panel=$("account-panel");panel.classList.toggle("hide");$("account-toggle").setAttribute("aria-expanded",String(!panel.classList.contains("hide")))};
 function closeAccount(){ $("account-panel").classList.add("hide");$("account-toggle").setAttribute("aria-expanded","false") }
 document.addEventListener("click",function(e){if(!e.target.closest("#account-panel,#account-toggle"))closeAccount()});document.addEventListener("keydown",function(e){if(e.key==="Escape")closeAccount()});
-async function googleSignIn(status){if(status)status.textContent="";try{var f=window.athleFirebase;if(!f)throw Error("Google sign-in is still loading. Try again.");await f.signInWithPopup(f.auth,new f.GoogleAuthProvider())}catch(e){if(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request")return;if(status)status.textContent=e.code==="auth/popup-blocked"?"Allow popups for this website and try again.":cleanErr(e.message||"Google sign-in failed.")}}
+var authFailed=false;
+function signInError(e){var c=e&&e.code||"";
+if(c==="auth/popup-blocked")return "Your browser blocked the Google window. Allow popups for this site and try again.";
+if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")return "The Google window closed before you finished. Try again.";
+if(c==="auth/operation-not-supported-in-this-environment"||c==="auth/unauthorized-domain"||!/^https?:$/.test(location.protocol))return "Google sign-in only works on the live site: athlescanai.com";
+if(c==="auth/network-request-failed")return "Couldn’t reach Google. Check your connection and try again.";
+return cleanErr(e&&e.message||"Google sign-in failed.")}
+async function googleSignIn(status){var f=window.athleFirebase;
+if(!f){status.textContent=signInError({message:"Google sign-in couldn’t load. Refresh the page, and turn off any ad blocker if it keeps happening."});return}
+status.textContent="Opening Google sign-in…";
+try{await f.signInWithPopup(f.auth,new f.GoogleAuthProvider());if(status.id!=="account-status")status.textContent=""}catch(e){console.warn("Google sign-in:",e&&e.code,e&&e.message);status.textContent=signInError(e)}}
+setTimeout(function(){if(!authReady){authFailed=true;if(!$("v-dashboard").classList.contains("hide"))loadDashboard()}},6000);
 $("account-signin").onclick=function(){googleSignIn($("account-status"))};
 $("dash-signin").onclick=function(){googleSignIn($("dash-lock-status"))};
 $("account-signout").onclick=async function(){if(window.athleFirebase)await window.athleFirebase.signOut(window.athleFirebase.auth)};
@@ -1225,7 +1236,7 @@ async function loadDashboard(){
   var user=authUser,locked=!user;
   $("v-dashboard").classList.toggle("locked",locked);$("dash-lock").classList.toggle("hide",!locked);
   [].forEach.call($("v-dashboard").children,function(x){if(x.id!=="dash-lock"&&!x.classList.contains("dashboard-head"))x.inert=locked});
-  $("dash-lock-text").textContent=authReady?"Your scores, progress chart and saved feedback are kept with your Google account.":"Checking your account…";$("dash-signin").disabled=!authReady;
+  $("dash-lock-text").textContent=authReady||authFailed?"Your scores, progress chart and saved feedback are kept with your Google account.":"Checking your account…";$("dash-signin").disabled=!authReady&&!authFailed;
   message.textContent="Loading your saved analyses…";
   if(locked){message.textContent="Dashboard preview";rows=[84,80,77,73].map(function(s,i){return {sport:i%2?"Soccer":"Basketball",action:"Sample",score:s,created_at:Date.now()-i*864e5}})}
   else try{var data=await apiTask({task:"history"});if(authUser!==user)return;rows=Array.isArray(data.analyses)?data.analyses:[];message.textContent=rows.length?"Your latest saved results":"No saved analyses yet. Complete an analysis to start tracking progress."}
