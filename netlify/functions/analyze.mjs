@@ -420,7 +420,13 @@ export default async (request) => {
       "PRIORITY RULES (these override earlier ranking instructions). After identifying the exact action, fill keyComponents with its technique components, ordered from most to least important for performing that action well (propulsion, power, accuracy, balance or whatever decides success in this sport). " +
       "Judge this for the specific action and variation, not the sport in general. For each fix, set componentImportance to primary (a main driver of success), secondary (clearly helps) or supporting (refinement), consistent with keyComponents. " +
       "Set faultSize to major, moderate or minor according to how far the visible technique is from sound form. Importance describes the body part or phase for this action, not how easy the fault is to see. " +
-      "Check the primary components first, but never report a fault without clear visible evidence."
+      "Check the primary components first, but never report a fault without clear visible evidence. " +
+      "COVERAGE RULES. Before writing fixes, fill componentReview with 5 to 8 separate checks covering the key components plus stance and base, posture, head and eyes, arms and hands, hips and trunk, legs and feet, timing, balance and finish where they apply to this action. " +
+      "For each check, look across all frames, name the clearest frame, and set status to sound, fault or not_visible. A small but visible departure from good form counts as a fault. " +
+      "Then write one fix for every check marked fault, up to 5. Most clips from developing athletes have 3 to 5 things worth improving, so do not stop at the most obvious one. Include moderate and minor refinements as well as major faults, and rate their faultSize honestly. " +
+      "Medium confidence is acceptable when the evidence is visible in the frame. Keep each fix distinct: do not split one problem into several or repeat it in different words. " +
+      "If the technique really is sound or the view is too limited, return fewer fixes, or none. Never invent a fault to reach a number. " +
+      "Keep each text field to one or two short sentences."
     });
 
     if (
@@ -552,17 +558,17 @@ export default async (request) => {
                 thinkingConfig: {
                   thinkingLevel: task === "analyze" ? "MEDIUM" : "LOW"
                 },
-                maxOutputTokens: task === "plan" ? 1800 : 3200,
+                maxOutputTokens: task === "plan" ? 1800 : 8192,
                 responseMimeType: "application/json",
 ...(task === "analyze" ? {
   responseSchema: {
     type: "OBJECT",
     propertyOrdering: [
       "instrument", "action", "keyComponents", "summary", "score",
-      "rubric", "strengths", "phases", "fixes"
+      "rubric", "strengths", "phases", "componentReview", "fixes"
     ],
     required: [
-      "keyComponents",
+      "keyComponents", "componentReview",
       "instrument", "action", "summary", "score",
       "rubric", "strengths", "phases", "fixes"
     ],
@@ -598,6 +604,21 @@ export default async (request) => {
             phase: { type: "STRING" },
             observation: { type: "STRING" },
             confidence: { type: "STRING" }
+          }
+        }
+      },
+      componentReview: {
+        type: "ARRAY",
+        maxItems: 8,
+        items: {
+          type: "OBJECT",
+          propertyOrdering: ["component", "frame", "observation", "status"],
+          required: ["component", "frame", "observation", "status"],
+          properties: {
+            component: { type: "STRING" },
+            frame: { type: "INTEGER" },
+            observation: { type: "STRING" },
+            status: { type: "STRING", enum: ["sound", "fault", "not_visible"] }
           }
         }
       },
@@ -910,10 +931,16 @@ console.info("[AthleScan circle audit]", JSON.stringify(
       }).slice(0, 5);
       console.info("[AthleScan fix audit]", JSON.stringify({
         generated: rawFixes.length,
+        reviewed: Array.isArray(parsed.componentReview)
+          ? parsed.componentReview.map((c) => `${c?.component}: ${c?.status}`)
+          : [],
         accepted: parsed.fixes.length,
         rejected: fixDiagnostics,
         capped: Math.max(0, rawFixes.length - fixDiagnostics.length - 5)
       }));
+
+      // Working notes for the AI; not shown to users or saved.
+      delete parsed.componentReview;
 
       const args = {
         p_reservation_id: reservationId,
