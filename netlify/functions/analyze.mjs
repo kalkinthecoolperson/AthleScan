@@ -388,6 +388,13 @@ export default async (request) => {
   const parts = [{ text: prompt.slice(0, 18000) }];
 
   if (task === "analyze") {
+    parts.push({ text:
+      "PRIORITY RULES (these override earlier ranking instructions). After identifying the exact action, fill keyComponents with its technique components, ordered from most to least important for performing that action well (propulsion, power, accuracy, balance or whatever decides success in this sport). " +
+      "Judge this for the specific action and variation, not the sport in general. For each fix, set componentImportance to primary (a main driver of success), secondary (clearly helps) or supporting (refinement), consistent with keyComponents. " +
+      "Set faultSize to major, moderate or minor according to how far the visible technique is from sound form. Importance describes the body part or phase for this action, not how easy the fault is to see. " +
+      "Check the primary components first, but never report a fault without clear visible evidence."
+    });
+
     if (
       !Array.isArray(images) ||
       images.length < 1 ||
@@ -516,13 +523,19 @@ export default async (request) => {
 ...(task === "analyze" ? {
   responseSchema: {
     type: "OBJECT",
+    propertyOrdering: [
+      "instrument", "action", "keyComponents", "summary", "score",
+      "rubric", "strengths", "phases", "fixes"
+    ],
     required: [
+      "keyComponents",
       "instrument", "action", "summary", "score",
       "rubric", "strengths", "phases", "fixes"
     ],
     properties: {
       instrument: { type: "STRING" },
       action: { type: "STRING" },
+      keyComponents: { type: "ARRAY", items: { type: "STRING" } },
       summary: { type: "STRING" },
       score: { type: "NUMBER" },
       rubric: {
@@ -562,7 +575,7 @@ export default async (request) => {
           required: [
             "frame", "timestamp", "evidence",
             "visibility", "x", "y", "area",
-            "issue", "criterion", "fix", "drill", "bodyPart",
+            "issue", "criterion", "fix", "drill", "bodyPart", "componentImportance", "faultSize",
             "severity", "confidence"
           ],
           properties: {
@@ -594,6 +607,8 @@ export default async (request) => {
             criterion: { type: "STRING" },
             fix: { type: "STRING" },
             drill: { type: "STRING" },
+            componentImportance: { type: "STRING", enum: ["primary", "secondary", "supporting"] },
+            faultSize: { type: "STRING", enum: ["major", "moderate", "minor"] },
             severity: { type: "STRING", enum: ["high", "medium", "low"] },
             confidence: { type: "STRING", enum: ["high", "medium", "low"] }
           }
@@ -785,6 +800,16 @@ export default async (request) => {
   }
 }
       const fixDiagnostics = [];
+      // Priority comes from how much the component matters, then how big the fault is.
+      const importanceRank = { primary: 3, secondary: 2, supporting: 1 };
+      const faultRank = { major: 3, moderate: 2, minor: 1 };
+      const priority = (f) =>
+        (importanceRank[f?.componentImportance] || 0) * 10 + (faultRank[f?.faultSize] || 0);
+      for (const f of rawFixes) {
+        const p = priority(f);
+        if (p >= 10) f.severity = p >= 32 ? "high" : p >= 22 ? "medium" : "low";
+      }
+      rawFixes.sort((a, b) => priority(b) - priority(a));
       // Accept harmless wording differences such as "High" or "1.23s".
       for (const f of rawFixes) {
         if (!f || typeof f !== "object") continue;
