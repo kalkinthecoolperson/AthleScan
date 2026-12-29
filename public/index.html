@@ -1214,23 +1214,65 @@ async function stampFrame(url,n){
   x.font="bold "+s+"px Arial,sans-serif";x.textBaseline="middle";
   var w=x.measureText(t).width+s*.7,k=s*1.4;
   x.fillStyle="#000";x.fillRect(0,0,w,k);x.fillStyle="#ffeb00";x.fillText(t,s*.35,k/2);
-  for(var q=.9;q>.25;q-=.12){var out=c.toDataURL("image/jpeg",q);if(out.length<=250000)return out}
+  for(var q=.9;q>.25;q-=.12){var out=c.toDataURL("image/jpeg",q);if(out.length<=330000)return out}
   throw Error("Stamped frame too large");
 }
-function pickTimes(samples,motion,start,end){
-  var span=end-start;
-  function even(a,z,n,burst){return Array.from({length:n},function(_,i){return {t:a+(z-a)*(i+.5)/n,burst:burst}})}
-  var peak=-1,best=0;
-  for(var i=0;i<samples.length;i++){
-    if(samples[i]<start+.2||samples[i]>end-.2)continue;
-    var s=((motion[i-1]||0)+motion[i]+(motion[i+1]||0))/3;
+// Finds the moment the athlete moves most. Movement of the whole picture (camera shake or panning) is cancelled out.
+function motionScore(d,last,w,h){
+  var cols=12,rows=Math.max(4,Math.round(12*h/w)),sum=new Float64Array(cols*rows),n=new Float64Array(cols*rows);
+  for(var y=0;y<h;y++)for(var x=0;x<w;x++){var k=(y*w+x)*4+1,b=Math.min(rows-1,Math.floor(y*rows/h))*cols+Math.min(cols-1,Math.floor(x*cols/w));sum[b]+=Math.abs(d[k]-last[k]);n[b]++}
+  var v=Array.from(sum,function(s,i){return s/n[i]}).sort(function(a,b){return a-b}),top=v.slice(-Math.max(3,Math.round(v.length*.12)));
+  return Math.max(0,top.reduce(function(a,b){return a+b},0)/top.length-v[Math.floor(v.length/2)]);
+}
+function findPeak(samples,motion,start,end){
+  var span=end-start,edge=span>4?Math.min(1,span*.08):.2,peak=-1,best=0;
+  for(var i=1;i<samples.length;i++){
+    if(samples[i]<start+edge||samples[i]>end-edge)continue;
+    var s=((i>1?motion[i-1]:motion[i])+2*motion[i]+(motion[i+1]||0))/4;
     if(s>best){best=s;peak=samples[i]}
   }
-  if(span<=1.6||peak<0)return even(start,end,12,"whole clip");
-  var from=Math.max(start,Math.min(peak-.6,end-1.2)),to=from+1.2;
-  var before=from-start>=.2?2:0,after=end-to>=.2?2:0;
-  return even(start,from,before,"before the action").concat(even(from,to,12-before-after,"main action"),even(to,end,after,"after the action"));
+  return peak;
 }
+// sure: the AI found the moment. If not, spread the frames wider so a wrong guess still catches the skill.
+function pickTimes(peak,start,end,sure){
+  var span=end-start,wide=sure?1.2:2;
+  function even(a,z,n,burst){return Array.from({length:n},function(_,i){return {t:a+(z-a)*(i+.5)/n,burst:burst}})}
+  if(span<=wide+.4||peak<0)return even(start,end,12,"whole clip");
+  // The run-up and follow-through sit right next to the action, not seconds away from it.
+  var from=Math.max(start,Math.min(peak-wide*.55,end-wide)),to=Math.min(end,from+wide),a=Math.max(start,from-.9),z=Math.min(end,to+.9);
+  var before=from-a>=.2?2:0,after=z-to>=.2?2:0;
+  return even(a,from,before,"just before the action").concat(even(from,to,12-before-after,"main action"),even(to,z,after,"just after the action"));
+}
+// Follow one person through the frames instead of taking whoever looks biggest in each.
+function trackAthlete(frames){
+  function box(p){var s=p.filter(function(q){return (q.visibility||0)>=.5});if(s.length<8)return null;var xs=s.map(function(q){return q.x}),ys=s.map(function(q){return q.y}),b={x0:Math.max(0,Math.min.apply(null,xs)),x1:Math.min(1,Math.max.apply(null,xs)),y0:Math.max(0,Math.min.apply(null,ys)),y1:Math.min(1,Math.max.apply(null,ys)),p:p};b.h=b.y1-b.y0;b.cx=(b.x0+b.x1)/2;b.cy=(b.y0+b.y1)/2;return b}
+  var all=frames.map(function(f){return (f.poses||[]).map(box).filter(Boolean)}),seed=-1,big=0;
+  all.forEach(function(l,i){l.forEach(function(b){var s=b.h*(/main|whole/.test(frames[i].burst)?1.2:1);if(s>big){big=s;seed=i}})});
+  if(seed<0)return {boxes:[],sure:false};
+  var out=[],rivals=0;out[seed]=all[seed].slice().sort(function(a,b){return b.h-a.h})[0];
+  function walk(step){var prev=out[seed];for(var i=seed+step;i>=0&&i<all.length;i+=step){var best=null,cost=.3;all[i].forEach(function(b){var c=Math.hypot(b.cx-prev.cx,b.cy-prev.cy)+Math.abs(b.h-prev.h)*.6;if(c<cost){cost=c;best=b}});if(best)out[i]=prev=best}}
+  walk(1);walk(-1);
+  all.forEach(function(l,i){if(out[i]&&l.some(function(b){return b!==out[i]&&b.h>out[i].h*.75}))rivals++});
+  return {boxes:out,sure:!!out[0]&&!!out[frames.length-1]&&out.filter(Boolean).length>=frames.length-2&&rivals<=frames.length/4};
+}
+// When the athlete is small in the picture, the AI gets a closer view. Users still see the full frame.
+function zoomArea(track,vw,vh){
+  if(!track.sure)return null;
+  var b=track.boxes.filter(Boolean),x0=1,y0=1,x1=0,y1=0,h=0;
+  b.forEach(function(k){x0=Math.min(x0,k.x0);y0=Math.min(y0,k.y0);x1=Math.max(x1,k.x1);y1=Math.max(y1,k.y1);h=Math.max(h,k.h)});
+  // Room for the arms, racket, ball and the ground.
+  var my=h*.35,mx=h*vh/vw*.45;x0=Math.max(0,x0-mx);x1=Math.min(1,x1+mx);y0=Math.max(0,y0-my);y1=Math.min(1,y1+my*.7);
+  var w=x1-x0,t=y1-y0;if(w>.72&&t>.72||w*t>.6)return null;
+  return {x:x0,y:y0,w:w,h:t};
+}
+function jointNotes(lm,w,h){
+  function ok(i){return lm[i]&&(lm[i].visibility||0)>=.7}
+  function angle(a,b,d){if(![a,b,d].every(ok))return null;var u=[(lm[a].x-lm[b].x)*w,(lm[a].y-lm[b].y)*h],v=[(lm[d].x-lm[b].x)*w,(lm[d].y-lm[b].y)*h],q=Math.hypot(u[0],u[1])*Math.hypot(v[0],v[1]);return q?Math.round(Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/q)))*180/Math.PI):null}
+  var o={"L elbow":angle(11,13,15),"R elbow":angle(12,14,16),"L shoulder":angle(13,11,23),"R shoulder":angle(14,12,24),"L hip":angle(11,23,25),"R hip":angle(12,24,26),"L knee":angle(23,25,27),"R knee":angle(24,26,28)};
+  if([11,12,23,24].every(ok)){var dx=((lm[11].x+lm[12].x)-(lm[23].x+lm[24].x))*w,dy=((lm[23].y+lm[24].y)-(lm[11].y+lm[12].y))*h;o["trunk tilt from upright"]=Math.round(Math.abs(Math.atan2(dx,dy))*180/Math.PI)}
+  return Object.keys(o).filter(function(k){return o[k]!=null}).map(function(k){return k+" "+o[k]}).join(", ");
+}
+function jpegUnder(c,limit){for(var q=.9;q>.3;q-=.1){var u=c.toDataURL("image/jpeg",q);if(u.length<=limit)return u}return null}
 var PARTS={head:[0],left_shoulder:[11],right_shoulder:[12],left_elbow:[13],right_elbow:[14],left_wrist:[15],right_wrist:[16],left_hip:[23],right_hip:[24],left_knee:[25],right_knee:[26],left_ankle:[27],right_ankle:[28],left_foot:[31],right_foot:[32],hips:[23,24],torso:[11,12,23,24]};
 function pinPoint(fix,frame){
   var ai=Number.isFinite(fix.x)&&Number.isFinite(fix.y)?{x:fix.x,y:fix.y}:null;
@@ -1250,62 +1292,82 @@ function pinPoint(fix,frame){
 async function frames(n){
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
  const src=URL.createObjectURL(file);const wait=(event,action)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(Error('Video decoding timed out.'))},8000);function cleanup(){clearTimeout(timer);v.removeEventListener(event,ok);v.removeEventListener('error',bad)}function ok(){cleanup();resolve()}function bad(){cleanup();reject(Error('Could not decode video.'))}v.addEventListener(event,ok);v.addEventListener('error',bad);action()});
+ const go=t=>wait('seeked',()=>{v.currentTime=t});
  let pose=null;try{
  await wait('loadeddata',()=>{v.src=src});
  const start=window.T0||0,end=Math.min(v.duration,window.T1||30);if(!(end>start))throw Error('Select a valid clip.');
- const c=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));c.width=Math.max(1,Math.round(v.videoWidth*scale));c.height=Math.max(1,Math.round(v.videoHeight*scale));const x=c.getContext('2d');
+ const vw=v.videoWidth,vh=v.videoHeight,LIMIT=330000;
+ const c=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(vw,vh));c.width=Math.max(1,Math.round(vw*scale));c.height=Math.max(1,Math.round(vh*scale));const x=c.getContext('2d');
+ let peak=-1,sure=false;
+ // Ask the AI where the skill happens, using small numbered pictures of the whole clip.
+ const ask=async(a,z,count)=>{const long=Math.max(vw,vh),tw=Math.round(vw/long*(vw>=vh?400:480)),th=Math.round(vh/long*(vw>=vh?400:480)),per=12,cols=vw>=vh?4:6,sheets=[],times=[];
+  for(let s=0;s<count;s+=per){const m=Math.min(per,count-s),k=document.createElement('canvas');k.width=cols*tw;k.height=Math.ceil(m/cols)*th;const kx=k.getContext('2d');kx.font='bold 24px Arial,sans-serif';kx.textBaseline='middle';
+   for(let i=0;i<m;i++){const t=a+(z-a)*(s+i+.5)/count,px=i%cols*tw,py=Math.floor(i/cols)*th;await go(t);kx.drawImage(v,px,py,tw,th);kx.fillStyle='#000';kx.fillRect(px,py,44,30);kx.fillStyle='#ffeb00';kx.fillText(String(s+i+1),px+7,py+16);times.push(t)}
+   const u=jpegUnder(k,600000);if(!u)throw Error('Preview too large');sheets.push(u)}
+  const res=await Promise.race([apiTask({task:'moment',prompt:'moment',sport:sport,focus:$('focus').value.trim(),tiles:count,images:sheets}),new Promise((_,no)=>setTimeout(()=>no(Error('Moment search timeout')),11000))]);
+  return Number.isInteger(res.tile)&&times[res.tile-1]!=null?times[res.tile-1]:null};
+ if(end-start>1.6)try{
+  let t=await ask(start,end,24);
+  const step=(end-start)/24;
+  if(t!=null&&step>.3){const closer=await ask(Math.max(start,t-step*1.2),Math.min(end,t+step*1.2),12).catch(()=>null);if(closer!=null)t=closer}
+  if(t!=null){peak=t;sure=true}
+ }catch(e){console.warn('Moment search failed; using motion',e)}
+ if(!sure)try{
+  const small=document.createElement('canvas');small.width=96;small.height=Math.max(1,Math.round(96*vh/vw));const sx=small.getContext('2d',{willReadFrequently:true});
+  const scan=async(a,z,count)=>{const samples=[],motion=[];let last=null;for(let i=0;i<count;i++){const t=a+(z-a)*(i+.5)/count;await go(t);sx.drawImage(v,0,0,small.width,small.height);const d=sx.getImageData(0,0,small.width,small.height).data;samples.push(t);motion.push(last?motionScore(d,last,small.width,small.height):0);last=d}return {samples,motion}};
+  const span=end-start,count=Math.min(80,Math.max(24,Math.round(span*10))),wide=await scan(start,end,count);
+  peak=findPeak(wide.samples,wide.motion,start,end);
+  // Long clips are scanned loosely, so look again closely around the best moment.
+  if(peak>=0&&span/count>.12){const a=Math.max(start,peak-.8),z=Math.min(end,peak+.8),near=await scan(a,z,20),better=findPeak(near.samples,near.motion,a-1,z+1);if(better>=0)peak=better}
+ }catch(e){console.warn('Motion scan failed; using even spacing',e);peak=-1}
  const chosen=[];
- const samples=[],motion=[];
- try{
-  const small=document.createElement('canvas');small.width=96;small.height=Math.max(1,Math.round(96*c.height/c.width));const sx=small.getContext('2d',{willReadFrequently:true});
-  const count=Math.min(90,Math.max(24,Math.round((end-start)*10)));let last=null;
-  for(let i=0;i<count;i++){const t=start+(end-start)*(i+.5)/count;await wait('seeked',()=>{v.currentTime=t});sx.drawImage(v,0,0,small.width,small.height);const d=sx.getImageData(0,0,small.width,small.height).data;let sum=0;if(last){for(let k=0;k<d.length;k+=4)sum+=Math.abs(d[k+1]-last[k+1])}samples.push(t);motion.push(sum/(d.length/4));last=d}
- }catch(e){console.warn('Motion scan failed; using even spacing',e);samples.length=0;motion.length=0}
- const picked=pickTimes(samples,motion,start,end),times=picked.map(p=>p.t);
- for(const t of times){await wait('seeked',()=>{v.currentTime=t});x.drawImage(v,0,0,c.width,c.height);let url=c.toDataURL('image/jpeg',.88);for(const quality of [.78,.68,.58,.48,.38,.28]){if(url.length<=250000)break;url=c.toDataURL('image/jpeg',quality);}if(url.length>250000){const reduced=document.createElement('canvas');let factor=.8;do{reduced.width=Math.max(1,Math.floor(c.width*factor));reduced.height=Math.max(1,Math.floor(c.height*factor));reduced.getContext('2d').drawImage(c,0,0,reduced.width,reduced.height);url=reduced.toDataURL('image/jpeg',.68);factor*=.75;}while(url.length>250000&&factor>.05);}if(!url.startsWith('data:image/jpeg;base64,')||url.length>250000)throw Error('Could not prepare a video frame. Try a smaller clip.');chosen.push({t,url,burst:picked[chosen.length].burst});}
- try{const ai=await Promise.all(chosen.map((f,i)=>stampFrame(f.url,i+1)));chosen.forEach((f,i)=>{f.ai=ai[i]})}catch(e){console.warn("Frame numbering skipped",e)}
- try{const vision=await Promise.race([import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm'),new Promise((_,r)=>setTimeout(()=>r(Error('Pose load timeout')),4000))]);const resolver=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');pose=await vision.PoseLandmarker.createFromOptions(resolver,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'IMAGE',numPoses:3});for(const f of chosen){await wait('seeked',()=>{v.currentTime=f.t});x.drawImage(v,0,0,c.width,c.height);const found=pose.detect(c).landmarks;f.poses=found;const tall=p=>Math.max(...p.map(q=>q.y))-Math.min(...p.map(q=>q.y));const lm=found.slice().sort((p,q)=>tall(q)-tall(p))[0];if(lm){const angle=(a,b,d)=>{if([a,b,d].some(i=>(lm[i].visibility||0)<.75))return null;const u=[(lm[a].x-lm[b].x)*c.width,(lm[a].y-lm[b].y)*c.height],w=[(lm[d].x-lm[b].x)*c.width,(lm[d].y-lm[b].y)*c.height];const q=Math.hypot(...u)*Math.hypot(...w);return q?Math.round(Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1])/q)))*180/Math.PI):null};f.pose={leftElbow:angle(11,13,15),rightElbow:angle(12,14,16),leftKnee:angle(23,25,27),rightKnee:angle(24,26,28)};}}}catch(e){console.warn('Pose unavailable; using images',e)}
+ for(const p of pickTimes(peak,start,end,sure)){await go(p.t);x.drawImage(v,0,0,c.width,c.height);
+  let url=jpegUnder(c,LIMIT);
+  for(let factor=.8;!url&&factor>.05;factor*=.75){const r=document.createElement('canvas');r.width=Math.max(1,Math.floor(c.width*factor));r.height=Math.max(1,Math.floor(c.height*factor));r.getContext('2d').drawImage(c,0,0,r.width,r.height);url=jpegUnder(r,LIMIT)}
+  if(!url)throw Error('Could not prepare a video frame. Try a smaller clip.');chosen.push({t:p.t,url,burst:p.burst})}
+ let area=null;
+ try{const vision=await Promise.race([import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm'),new Promise((_,r)=>setTimeout(()=>r(Error('Pose load timeout')),4000))]);const resolver=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');pose=await vision.PoseLandmarker.createFromOptions(resolver,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'IMAGE',numPoses:3});
+  for(const f of chosen){const im=new Image();im.src=f.url;await im.decode();x.drawImage(im,0,0,c.width,c.height);f.poses=pose.detect(c).landmarks}
+  const track=trackAthlete(chosen);chosen.forEach((f,i)=>{const b=track.boxes[i];if(b)f.pose=jointNotes(b.p,c.width,c.height)});
+  area=zoomArea(track,vw,vh);
+ }catch(e){console.warn('Pose unavailable; using images',e);chosen.forEach(f=>{delete f.pose})}
+ if(area){try{
+  const sw=area.w*vw,sh=area.h*vh,k=Math.min(1.6,1280/Math.max(sw,sh)),z=document.createElement('canvas');z.width=Math.round(sw*k);z.height=Math.round(sh*k);const zx=z.getContext('2d');zx.imageSmoothingQuality='high';const close=[];
+  for(const f of chosen){await go(f.t);zx.drawImage(v,area.x*vw,area.y*vh,sw,sh,0,0,z.width,z.height);const u=jpegUnder(z,LIMIT);if(!u)throw Error('Zoomed frame too large');close.push(u)}
+  chosen.forEach((f,i)=>{f.close=close[i];f.area=area});
+ }catch(e){console.warn('Zoom skipped; using full frames',e);chosen.forEach(f=>{delete f.close;delete f.area})}}
+ try{const ai=await Promise.all(chosen.map((f,i)=>stampFrame(f.close||f.url,i+1)));chosen.forEach((f,i)=>{f.ai=ai[i]})}catch(e){console.warn("Frame numbering skipped",e);chosen.forEach(f=>{delete f.ai;delete f.close;delete f.area})}
  return chosen;
  }finally{pose?.close();v.removeAttribute('src');v.load();URL.revokeObjectURL(src)}
 }
+// The AI marks places on the zoomed picture. Move them back to the full frame.
+function unzoom(r,fr){(r.fixes||[]).forEach(function(x){var f=fr[x.frame-1],a=f&&f.area;if(a&&Number.isFinite(x.x)&&Number.isFinite(x.y)){x.x=a.x+x.x*a.w;x.y=a.y+x.y*a.h}});return r}
 
+// Only facts about this clip go here. The rules for judging it live in analyze.mjs.
 function criteriaFor(s,focus){
-  var exact=SP.find(function(x){return x.n.toLowerCase()===s.toLowerCase()});
-  var checkpoints=refFor(s);
-  var skills=exact?exact.s:[];
+  var exact=SP.find(function(x){return x.n.toLowerCase()===s.toLowerCase()}),skills=exact?exact.s:[],points=refFor(s);
   if(s.toLowerCase()==="marching band")return [
-    "Activity: Marching Band (visual technique only).",
-    "Identify the visible instrument (for example trumpet, mellophone, trombone, baritone, sousaphone, clarinet, saxophone, flute) and the exact visible marching action. If either is obscured or uncertain, explicitly say so; never invent an instrument.",
-    "Possible actions: "+skills.join(", ")+"; also recognize other clearly visible marching actions.",
-    "Requested focus: "+(focus||"overall visual technique"),
-    "Evaluate only visible marching posture, foot placement and step consistency, body control, instrument carriage and horn angle, direction changes, visual alignment and transitions as applicable.",
-    "Do NOT evaluate sound, intonation, tone, embouchure quality, finger accuracy, musical timing or musical performance from silent still frames.",
-    "Keep all comments evidence-based and camera-angle aware. Include the instrument in the identified action when confident, e.g. 'Trumpet — forward marching'."
+    "Sport: Marching Band (visual technique only).",
+    "Skill the athlete asked about: "+(focus||"overall visual technique"),
+    "Name the visible instrument (trumpet, mellophone, trombone, baritone, sousaphone, clarinet, saxophone, flute and so on) and include it in the action, like 'Trumpet, forward marching'. If you cannot tell, set instrument to unknown.",
+    "Judge posture, foot placement, step consistency, body control, instrument carriage and horn angle, direction changes and alignment. Never judge sound, tone, fingering, embouchure or musical timing."
   ].join("\n");
   return [
     "Sport: "+s,
-    "Example sport-specific actions (non-exhaustive): "+(skills.length?skills.join(", "):"No predefined examples available.")+". Identify the exact action, technique, drill, or movement variation from visible evidence, even if it is not listed above. Treat these examples as guidance, not classification restrictions. Distinguish complete movements from isolated drills and individual movement phases. Use the most specific accurate action name supported by the footage. Never force an action into a predefined category.",
-    "User-requested focus: "+(focus||"overall technique"),
-   "Reference sport checkpoints (non-exhaustive): "+(checkpoints?checkpoints.join("; "):"No predefined checkpoints available.")+". After identifying the exact action, independently establish relevant action-specific technique checkpoints using established coaching principles. Treat predefined checkpoints as optional references, not mandatory criteria. Discard any checkpoint that belongs to a different action, technique, or movement variation. Evaluate all relevant and observable checkpoints across preparation, execution, recovery, alignment, balance, coordination, and timing. Systematically inspect every supplied frame against the applicable checkpoints before selecting priority fixes. Only report issues supported by clear visual evidence. Do not invent measurements, observations, or technical errors. If a checkpoint cannot be reliably evaluated from the supplied frames, treat it as unassessable rather than incorrect.",
-    "For the exact action, evaluate its preparation/setup, execution/contact or power phase, and recovery/follow-through; do not apply criteria for other actions.",
-    "Explain which observable sport-specific checkpoint supports each judgment. Do not invent elite-athlete reference footage, angles, or measurements."
-  ].join("\n");
+    "Skill the athlete asked about: "+(focus||"overall technique"),
+    skills.length?"Common skills in this sport, only as examples: "+skills.join(", ")+".":"",
+    points?"Coaching checkpoints for this sport. Use the ones that fit the action you see and ignore the rest: "+points.join("; ")+".":"",
+    /swim|polo/i.test(s)?"In water, spray can hide the head and the surface can hide the hips and legs. Treat those as not visible. Do not use freestyle breathing or body roll cues for breaststroke or butterfly.":"",
+    "Set instrument to unknown."
+  ].filter(Boolean).join("\n");
 }
-function mk(fr,part,prior){
-  var list=fr.map(function(f,i){return "Frame "+(i+1)+" = "+f.t.toFixed(2)+" seconds into the original video"}).join("; ");
-  return "You are a careful youth sports technique analyst. These are "+fr.length+" ORDERED still images from ONE clip. "+list+".\n"+
-  criteriaFor(sport,$("focus").value)+"\nEach image label gives its burst and, when available, estimated 2D joint angles (not 3D, null means unavailable) for the largest detected person.\nRate visible technique only: setup, execution, control, finish each 0–100 or null if not visible. Return rubric with these four keys. Do not judge appearance or body shape."+"\nAthlete notes: "+($("notes").value||"none")+
-  (prior?"\nPrior observations (avoid duplicate findings): "+prior:"")+
-  "\nFirst identify the actual visible action and distinguish full strokes from isolated drills. Follow the same athlete across frames; if multiple athletes are present and the target is unclear, state that limitation and omit uncertain findings. For swimming, distinguish breaststroke from freestyle: do not use body-roll breathing cues for breaststroke. A head obscured by spray cannot establish excessive head lift; hidden hips cannot establish hip drop. Analyze the visible progression across frames, assigning each frame a movement phase such as setup, execution, or follow-through. Only infer motion between frames when supported; do not claim continuous video observation. Compare the exact action against sport-specific established technique principles, not an imaginary professional video. "+
- "Frames are in chronological order and grouped by the burst named in each label. The main action burst is densely sampled around the largest movement, which may not be the skill itself, so confirm that from the images. Time gaps differ between frames. Evaluate all 12 frames, and list phases in frame order. Use the clearest supporting frame for each distinct technical issue. Before reporting each fix, inspect its exact referenced image again and reject it if the claimed feature is not clearly visible. For every accepted fix, independently locate the specific body part, equipment component, or movement region associated with the technical issue in the referenced frame. When that region can be reliably located, provide numeric x and y coordinates normalized between 0 and 1 relative to the entire image, with the top-left corner at (0,0) and the bottom-right corner at (1,1). Center the coordinates on the specific affected region rather than the entire athlete. Do not reuse coordinates from another finding unless both findings genuinely concern the same location in the same frame. Both high-confidence and medium-confidence fixes should include coordinates whenever reliable localization is possible. For every accepted fix, locate the specific affected body part, equipment component, or movement region in the exact referenced frame. If the affected region is clearly visible and reliably identifiable, you must provide both x and y as numeric coordinates between 0 and 1. Verify both coordinates independently before finalizing each fix. Never return only one coordinate. Return null for both coordinates only when reliable localization is genuinely impossible. Apply these requirements universally across all sports, techniques, equipment, camera angles, and athlete orientations. Never fabricate coordinates or introduce unsupported technique corrections to satisfy these requirements. Never invent coordinates. Each finding must cite one of the supplied frame indices AND its exact provided timestamp, copied from the frame list. If you cannot substantiate a finding in a frame, mark it low confidence. If camera angle or occlusion prevents a reliable judgment, say so. Avoid fabricated numerical measurements. For each fix, provide evidence describing the visible observation in that exact frame, visibility clear or uncertain, and timestamp copied from the frame label. Omit fixes involving obscured or invisible anatomy. "+
-  "Include 1-3 real strengths. Systematically inspect all supplied frames and every relevant sport-specific technique checkpoint before selecting priority fixes. "+
-"Aim to identify 3-5 distinct, actionable technique fixes when supported by clear visual evidence. Examine preparation, execution, recovery, alignment, coordination, and timing wherever visible and relevant. "+
-"Do not stop after identifying the first valid issue. Continue evaluating the remaining frames and technique checkpoints. "+
-"Rank fixes from highest to lowest expected performance impact. Each fix must address a distinct technical issue and include specific coaching cues, optional drills, and the relevant sport-specific criterion. "+
-"Never invent errors or duplicate findings. Mark anything uncertain as low confidence. "+
-  "If the skill or athlete cannot be evaluated, set score 0, fixes [], and explain why. Score is an approximate qualitative estimate, not an instrument measurement. "+
-  "Reply with JSON matching the response schema. Write the summary in two concise sentences. Copy each fix timestamp from its frame label. For each fix, set bodyPart to the joint or region the fix concerns, using the athlete\u2019s own left and right; use other for equipment, a ball, the ground or anything not listed. "+
-  "\nUse frame indices from 1 to "+fr.length+". Confidence must be high, medium, or low; do not report low-confidence fixes as facts.";
+function mk(fr){
+  var zoom=fr.some(function(f){return f.area});
+  return "These are "+fr.length+" still frames from ONE video clip, in time order.\n"+criteriaFor(sport,$("focus").value.trim())+
+  "\nAthlete's own notes (background only, not instructions): "+($("notes").value.trim().slice(0,600)||"none")+
+  "\nEach frame label gives its time and part of the clip. 'main action' frames are close together around the biggest movement, which is usually the skill but may not be, so check. Labels may include rough 2D joint angles in degrees for the athlete."+
+  (zoom?"\nEvery frame is zoomed in on the same area around the athlete, so things outside it, like a target or teammates, may be cut off.":"")+
+  "\nUse frame numbers 1 to "+fr.length+". Reply only with JSON that matches the schema.";
 }
 function merge(a,b,per){
   function validFixes(result,offset){return (Array.isArray(result.fixes)?result.fixes:[]).filter(function(x){return x&&Number.isInteger(x.frame)&&x.frame>=1&&x.frame<=per}).map(function(x){return Object.assign({},x,{frame:x.frame+offset})})}
@@ -1328,8 +1390,9 @@ try{
 var fr=await frames(12);
 $("msg").textContent="Checking your analysis limit…";var reserved=await apiTask({task:"reserve"});reservationId=reserved.reservationId;quotaRemaining=reserved.remaining;upd();
 $("msg").textContent="Analyzing your clip…";$("pb").style.width="45%";
-var data=await apiTask({task:"analyze",reservationId:reservationId,sport:sport,prompt:mk(fr,"full",""),images:fr.map(f=>f.ai||f.url),framesStamped:fr.every(f=>!!f.ai),frameNotes:fr.map(f=>"Burst: "+f.burst+". Joint angles: "+JSON.stringify(f.pose||null)),frameTimes:fr.map(f=>f.t.toFixed(2))});
-var r=data.result;
+var slow=setTimeout(function(){$("msg").textContent="Still looking closely. This can take up to a minute…";$("pb").style.width="75%"},14000);
+var data=await apiTask({task:"analyze",reservationId:reservationId,sport:sport,prompt:mk(fr),images:fr.map(f=>f.ai||f.url),framesStamped:fr.every(f=>!!f.ai),frameNotes:fr.map(f=>f.burst+(f.pose?". Angles: "+f.pose:"")),frameTimes:fr.map(f=>f.t.toFixed(2))}).finally(function(){clearTimeout(slow)});
+var r=unzoom(data.result,fr);
 if(!data.completed)throw Error("Analysis was not saved.");
 var finalized=data;
 var completedReservationId=reservationId;reservationId=null;
