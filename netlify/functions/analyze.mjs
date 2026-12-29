@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+
 export default async (request) => {
   if (request.method !== "POST") {
     return json({ error: "Use POST for this endpoint." }, 405);
@@ -67,6 +69,40 @@ export default async (request) => {
   }
 
   const respond = (data, code = 200) => json(data, code, guestCookie);
+
+  // An analysis runs as a few short requests, because long ones can be cut off.
+  // The ticket proves that later requests belong to the same reserved analysis.
+  const ticketFor = (id, ends) => guestHmac("ticket:" + id + ":" + userId + ":" + ends, serviceKey);
+  async function makeTicket(id) {
+    const ends = Date.now() + 6 * 60 * 1000;
+    return ends + "." + await ticketFor(id, ends);
+  }
+  async function validTicket(value, id) {
+    const m = /^(\d{13})\.([0-9a-f]{64})$/.exec(typeof value === "string" ? value : "");
+    if (!m || Number(m[1]) < Date.now()) return false;
+    const expected = await ticketFor(id, m[1]);
+    let difference = 0;
+    for (let i = 0; i < 64; i++) difference |= expected.charCodeAt(i) ^ m[2].charCodeAt(i);
+    return difference === 0;
+  }
+  // The unfinished analysis travels through the browser encrypted, so it can't be read or changed there.
+  const draftKey = async () => crypto.subtle.importKey(
+    "raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode("draft:" + serviceKey)),
+    "AES-GCM", false, ["encrypt", "decrypt"]
+  );
+  async function sealDraft(value) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = new TextEncoder().encode(JSON.stringify({ ...value, id: reservationId, userId, ends: Date.now() + 6 * 60 * 1000 }));
+    return Buffer.concat([iv, new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await draftKey(), data))]).toString("base64");
+  }
+  async function openDraft(value) {
+    try {
+      const bytes = new Uint8Array(Buffer.from(String(value), "base64"));
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.slice(0, 12) }, await draftKey(), bytes.slice(12));
+      const draft = JSON.parse(new TextDecoder().decode(plain));
+      return draft.id === reservationId && draft.userId === userId && draft.ends > Date.now() ? draft : null;
+    } catch { return null; }
+  }
 
   const serviceHeaders = {
     apikey: serviceKey,
@@ -400,6 +436,7 @@ export default async (request) => {
 
       return respond({
         reservationId: data.reservation_id,
+        ticket: await makeTicket(data.reservation_id),
         remaining: isGuest ? 0 : data.remaining
       });
 
@@ -569,7 +606,11 @@ export default async (request) => {
     }
 
     try {
-      const released = await updateReservation("athlescan_v2_cancel");
+      let released = await updateReservation("athlescan_v2_cancel");
+      // A request that was cut off never got to give the analysis back.
+      if (!released && await validTicket(body.ticket, reservationId)) {
+        released = await updateReservation("athlescan_v2_fail");
+      }
 
       if (!released) {
         console.warn(
@@ -604,6 +645,13 @@ export default async (request) => {
     }, 403);
   }
 
+  const stage = task === "analyze" && ["strong", "fast", "quick", "check"].includes(body.stage) ? body.stage : null;
+  const hasTicket = task === "analyze" && await validTicket(body.ticket, reservationId);
+  const draft = stage === "check" ? await openDraft(body.draft) : null;
+  if (stage === "check" && !draft) {
+    return respond({ error: "This analysis expired. Please try again." }, 409);
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey) {
@@ -624,8 +672,8 @@ export default async (request) => {
     "1. Pick the athlete performing the skill and stay with that person in every frame. Note the camera angle and what it hides.",
     "2. Name the exact action, as specifically as the frames support. The sport and focus the user chose are strong hints, but describe what is really there.",
     "3. List keyComponents: the technique points that decide success in this exact action, most important first.",
-    "4. phases: exactly one entry per frame, in order. Say in at most 18 words where the key body parts are in that image. Describe only; do not judge yet.",
-    "5. componentReview: 5 to 8 checks, primary components first. Compare what you described with sound technique for this action at this moment of the movement. Mark each sound, fault or not_visible.",
+    "4. Go through every frame in order and note where the key body parts are. If phases is asked for, write exactly one entry per frame, in order, in at most 16 words. Describe only; do not judge yet.",
+    "5. componentReview: 5 or 6 checks, primary components first, each observation in at most 14 words. Compare what you described with sound technique for this action at this moment of the movement. Mark each sound, fault or not_visible.",
     "6. fixes: write up only faults you found in step 5, then smaller refinements that are still visible.",
     "7. strengths, then rubric, then summary, all based on what you wrote above.",
     "",
@@ -637,7 +685,7 @@ export default async (request) => {
     "- Ignore body shape, clothing, background and video quality.",
     "",
     "FIXES",
-    "- Give 4 or 5 when the frames support it, never fewer than 3 and never more than 6. Each must be a different problem, not the same one reworded or its side effect.",
+    "- Give 4 or 5 when the frames support it, and never fewer than 3. Each must be a different problem, not the same one reworded or its side effect.",
     "- Set confidence honestly. high: plainly visible. medium: visible, but the angle or timing leaves some doubt. low: a guess or a general refinement. Never raise confidence to fill the list.",
     "- componentImportance: primary, secondary or supporting for this action. faultSize: major, moderate or minor for this athlete.",
     "- frame: the one image that shows the fault best. Its number is printed in the black box in the top-left corner, or in the label just before the image. candidateFrames: every frame that shows it.",
@@ -719,7 +767,8 @@ export default async (request) => {
         return respond({ error: GUEST_LIMIT_MESSAGE, guestLimit: true }, 403);
       }
 
-      if (await updateReservation("athlescan_v2_claim") !== true) {
+      if (!draft && await updateReservation("athlescan_v2_claim") !== true &&
+          !(hasTicket && (stage === "fast" || stage === "quick"))) {
         return respond({
           error: "Analysis already started or expired. Refresh and try again."
         }, 409);
@@ -737,9 +786,11 @@ export default async (request) => {
     }
   }
 
-  // Total time for the AI. Netlify stops a function at 60 seconds.
+  // Time for the AI in this request. Kept short on purpose; ANALYSIS_SECONDS changes the main step.
   const seconds = Number(process.env.ANALYSIS_SECONDS);
-  const deadline = Date.now() + (seconds >= 15 && seconds <= 55 ? seconds : 50) * 1000;
+  const budget = { quick: 9, fast: 21, check: body.skipCheck === true ? 0 : 20 }[stage] ??
+    (seconds >= 8 && seconds <= 55 ? seconds : 23);
+  const deadline = Date.now() + budget * 1000;
   const timeLeft = () => deadline - Date.now();
 
   const lite = "gemini-3.5-flash-lite";
@@ -834,7 +885,7 @@ export default async (request) => {
 
   const fixesSchema = {
     type: "ARRAY",
-    maxItems: 6,
+    maxItems: 5,
     items: object({
       area: text,
       bodyPart: choice("head", "left_shoulder", "right_shoulder", "left_elbow", "right_elbow",
@@ -856,6 +907,14 @@ export default async (request) => {
     })
   };
 
+  const phasesSchema = {
+    type: "ARRAY",
+    items: object({
+      frame: { type: "INTEGER" }, phase: text, observation: text,
+      confidence: choice("high", "medium", "low")
+    })
+  };
+
   // The AI writes these in order: it looks first, then judges, and scores last.
   const analysisSchema = task !== "analyze" ? null : object({
     assessable: { type: "BOOLEAN" },
@@ -864,15 +923,8 @@ export default async (request) => {
     instrument: text,
     action: text,
     keyComponents: { type: "ARRAY", items: text },
-    phases: {
-      type: "ARRAY",
-      items: object({
-        frame: { type: "INTEGER" }, phase: text, observation: text,
-        confidence: choice("high", "medium", "low")
-      })
-    },
     componentReview: {
-      type: "ARRAY", maxItems: 8,
+      type: "ARRAY", maxItems: 6,
       items: object({
         component: text, frame: { type: "INTEGER" }, observation: text,
         status: choice("sound", "fault", "not_visible")
@@ -884,10 +936,11 @@ export default async (request) => {
     summary: text
   });
 
+  const workoutCount = [2, 3].includes(body.count) ? body.count : 5;
   const workoutSchema = task !== "plan" || ![15, 30, 60].includes(body.minutes) ? null : object({
     intro: text,
     workouts: {
-      type: "ARRAY", minItems: 5, maxItems: 5,
+      type: "ARRAY", minItems: workoutCount, maxItems: workoutCount,
       items: object({
         focus: text, title: text, why: text,
         drills: {
@@ -903,22 +956,37 @@ export default async (request) => {
   });
 
   try {
-    // Try the strongest model first. If it is busy, out of quota, too slow or
-    // gives a broken answer, move to the next one instead of failing.
-    const attempts = task === "analyze"
+    // Try the strongest model first. If it is busy or out of quota, move on right away.
+    // If it is too slow, the page asks again with a faster one in a new request.
+    const attempts = draft ? []
+      : task === "plan"
       ? [
-          { model: strong, level: "MEDIUM", keep: 14000, need: 20000 },
-          { model: backup, level: "LOW", keep: 12000, need: 24000 },
-          { model: lite, level: "MEDIUM", keep: 0, need: 5000 },
+          { model: lite, level: "LOW", keep: 0, need: 5000 },
+          { model: backup, level: "LOW", keep: 0, need: 12000 }
+        ]
+      : stage === "quick"
+      ? [{ model: lite, level: "LOW", keep: 0, need: 0 }]
+      : stage === "fast"
+      ? [
+          { model: lite, level: "MEDIUM", keep: 8000, need: 5000 },
           { model: lite, level: "LOW", keep: 0, need: 5000 }
         ]
       : [
-          { model: lite, level: "LOW", keep: 10000, need: 5000 },
-          { model: backup, level: "LOW", keep: 0, need: 5000 }
+          { model: strong, level: "LOW", keep: stage ? 0 : 9000, need: 5000 },
+          { model: backup, level: "LOW", keep: stage ? 0 : 9000, need: 13000 },
+          { model: lite, level: "LOW", keep: 0, need: 6000 }
         ];
 
-    let parsed = null;
-    let used = null;
+    // The frame-by-frame breakdown is simple, so the fast model writes it at the same time.
+    const phasesReady = task === "analyze" && !draft && stage !== "quick"
+      ? callGemini({
+          model: lite, level: "LOW", ms: timeLeft() - 500, schema: object({ phases: phasesSchema }),
+          contents: [...parts, { text: "Only fill phases for now: one entry for every frame, in order. phase is a 1 to 3 word name for that moment, like Backswing." }]
+        }).then((x) => x.phases, (error) => { console.warn("Breakdown skipped:", error.message); return []; })
+      : null;
+
+    let parsed = draft?.parsed || null;
+    let used = draft?.used || null;
     let busy = false;
 
     for (const attempt of attempts) {
@@ -940,6 +1008,7 @@ export default async (request) => {
     }
 
     if (!parsed) {
+      if (stage === "strong" && hasTicket) return respond({ retry: true });
       await releaseFailedAnalysis();
       return busy
         ? respond({ error: "Server is currently experiencing high demand. Please try again later." }, 503)
@@ -954,6 +1023,15 @@ export default async (request) => {
           " This didn't use up an analysis."
       }, 422);
     }
+
+    if (phasesReady) {
+      parsed.phases = await Promise.race([
+        phasesReady, new Promise((done) => setTimeout(done, Math.max(500, Math.min(4000, timeLeft())), []))
+      ]);
+    }
+
+    // Hand the finished first look back to the page, which asks for the double-check next.
+    if (stage && !draft) return respond({ draft: await sealDraft({ parsed, used }) });
 
     if (task === "analyze") {
       parsed.fixes = Array.isArray(parsed.fixes) ? parsed.fixes : [];
