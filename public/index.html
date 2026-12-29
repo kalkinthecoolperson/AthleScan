@@ -736,11 +736,13 @@ html body #v-dashboard#v-dashboard .dashboard-chart{text-align:center}
 html body #v-dashboard#v-dashboard .dashboard-entry,html body #v-dashboard#v-dashboard .dashboard-entry p.ref{text-align:left;margin-left:0!important;margin-right:0!important}
 @media(max-width:760px){html body #v-dashboard#v-dashboard .dashboard-entry,html body #v-dashboard#v-dashboard .dashboard-entry p.ref{text-align:center}html body #v-dashboard#v-dashboard .dashboard-actions{justify-content:center}html body #v-dashboard#v-dashboard .dashboard-actions .dashboard-score{margin-right:0}}
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Chivo:ital,wght@0,400..800;1,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400..800;1,800&display=swap" rel="stylesheet">
 <style id="nexagent-style">
 html,html body{background:#050102}
 html body{background:linear-gradient(#3a0a11,#14050899 300px,transparent 620px) no-repeat #050102}
-html body,html body *{font-family:"Chivo",system-ui,sans-serif!important}
+html body,html body *{font-family:"Exo 2",system-ui,sans-serif!important}
+/* Exo 2 is thin, so plain text is slightly bolder to stay readable on black. */
+html body{font-weight:460!important}
 html body .v h1{font-weight:600!important;letter-spacing:-.02em!important;color:#fff}
 /* menu bar: logo left, links and action right */
 html body main>.top,html body main:has(#v-home:not(.hide))>.top{background:linear-gradient(#14080acc,#050102d9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid #ff8a9226}
@@ -1054,13 +1056,15 @@ html body #out .wk-plan ul{margin:0;padding:6px 20px 16px;list-style:none}html b
 html body #out#out .wk-plan :is(li,li>*,summary>span:first-child,summary b,summary small){text-align:left!important;margin-left:0!important;margin-right:0!important;max-width:none!important}
 html body #out#out .wk-plan>h2{font-size:clamp(24px,3vw,31px)}
 /* Every set button is the same size, also when the last row is not full. */
-html body #tr-view .tr-sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+html body #tr-view .tr-sets{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(3,minmax(0,1fr))}
 html body #tr-view .tr-sets:is(.two,.long){grid-template-columns:repeat(2,minmax(0,1fr))}
 html body #tr-view .tr-sets:is(.one,.longest){grid-template-columns:minmax(0,1fr)}
 html body #tr-view .tr-sets button{width:100%;min-width:0}
 @media(min-width:821px) and (max-width:1080px){html body #tr-view .tr-sets:not(.one,.longest){grid-template-columns:repeat(2,minmax(0,1fr))}html body #tr-view .tr-sets.long{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){html body #tr-view .tr-sets{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}html body #tr-view .tr-sets:is(.mid,.one,.longest){grid-template-columns:minmax(0,1fr)}html body #tr-view .tr-sets button{padding:8px 4px;font-size:13.5px}}
 @media(max-width:388px){html body #tr-view .tr-sets.tr-sets{grid-template-columns:minmax(0,1fr)}}
+/* Phones: the "Up next" label sits on the photo, so darken the top behind it. */
+@media(max-width:700px){html body #tr-view .tr-hero .tr-photo:not(.mark)::after{background:linear-gradient(#0b0304e6,#0b030499 16%,transparent 40%,transparent 55%,#0b0304b3)}html body #tr-view .tr-hero>small{color:#ffc2c6}}
 </style>
 </head>
 <body>
