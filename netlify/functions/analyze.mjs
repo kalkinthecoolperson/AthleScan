@@ -19,7 +19,8 @@ export default async (request) => {
     return json({ error: "Supabase is not configured in Netlify." }, 500);
   }
 
-  if (!["status", "reserve", "analyze", "plan", "feedback", "cancel", "finalize", "history", "delete"].includes(task)) {
+  if (!["status", "reserve", "analyze", "plan", "feedback", "cancel", "finalize", "history", "delete",
+        "train_list", "train_start", "train_save", "train_compare", "train_photo", "train_delete"].includes(task)) {
     return json({ error: "Unknown task." }, 400);
   }
 
@@ -88,9 +89,11 @@ export default async (request) => {
     return (await r.json()).length > 0;
   }
 
-  if (isGuest && (task === "history" || task === "delete")) {
+  if (isGuest && (task === "history" || task === "delete" || task.startsWith("train_"))) {
     return respond({
-      error: "Sign in with Google to view your dashboard.",
+      error: task.startsWith("train_")
+        ? "Sign in with Google to save your training."
+        : "Sign in with Google to view your dashboard.",
       signInRequired: true
     }, 401);
   }
@@ -145,6 +148,195 @@ export default async (request) => {
       console.error(error);
       return respond({
         error: "Could not load analysis history. Make sure the dashboard SQL has been installed."
+      }, 502);
+    }
+  }
+
+  // ---- Train tab: practice plans saved to a signed-in account.
+  if (task.startsWith("train_")) {
+    const MAX_ACTIVE = 3;
+    const table = supabaseUrl + "/rest/v1/athlescan_training";
+    const columns = "id,sport,skill,focus,start_score,fixes,plan,progress,done_on,trained_on,status,result,created_at,finished_at";
+    const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+    const finished = (progress) => progress.every((day) => day.flat().every(Boolean));
+
+    async function db(query, options = {}) {
+      const r = await fetch(table + "?" + new URLSearchParams(query), {
+        ...options,
+        headers: { ...serviceHeaders, Prefer: "return=representation" },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!r.ok) {
+        const detail = (await r.text()).slice(0, 300);
+        const error = Error("Training query failed: " + r.status + " " + detail);
+        error.missingPhoto = /photo/.test(detail) && /PGRST204|42703/.test(detail);
+        error.missingTable = r.status === 404 || /PGRST205|42P01/.test(detail);
+        throw error;
+      }
+      return r.json();
+    }
+
+    const mine = (id) => ({ id: "eq." + id, user_id: "eq." + userId, select: columns });
+
+    try {
+      if (task === "train_list") {
+        return respond({
+          trainings: await db({
+            user_id: "eq." + userId, select: columns, order: "created_at.desc", limit: "100"
+          })
+        });
+      }
+
+      if (task === "train_start") {
+        const days = (Array.isArray(body.plan?.days) ? body.plan.days : []).slice(0, 7).map((d) => ({
+          focus: str(d?.focus, 40),
+          title: str(d?.title, 80) || str(d?.focus, 80),
+          why: str(d?.why, 240),
+          fix: Number.isInteger(d?.fix) && d.fix > 0 && d.fix < 6 ? d.fix : 0,
+          drills: (Array.isArray(d?.drills) ? d.drills : []).slice(0, 5).map((k) => ({
+            name: str(k?.name, 80),
+            how: str(k?.how, 400),
+            reps: str(k?.reps, 40),
+            sets: Math.min(5, Math.max(1, Math.round(Number(k?.sets)) || 1))
+          })).filter((k) => k.name)
+        })).filter((d) => d.drills.length);
+
+        const cleanSport = str(sport, 100);
+        const skill = str(body.skill, 80);
+        if (!days.length || !cleanSport || !skill) {
+          return respond({ error: "This plan is incomplete. Build it again, then start training." }, 400);
+        }
+
+        const existing = await db({
+          user_id: "eq." + userId, select: "progress,status", limit: "300"
+        });
+        if (existing.filter((t) => t.status === "active" && !finished(t.progress)).length >= MAX_ACTIVE) {
+          return respond({
+            error: "You can train " + MAX_ACTIVE + " plans at a time. Finish or remove one in Train first."
+          }, 409);
+        }
+        if (existing.length >= 300) {
+          return respond({ error: "Your training list is full. Remove an old plan first." }, 409);
+        }
+
+        const photo = typeof body.photo === "string" && body.photo.length <= 160000 &&
+          /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(body.photo) ? body.photo : null;
+        const insert = (extra) => db({ select: columns }, {
+          method: "POST",
+          body: JSON.stringify({
+            ...extra,
+            user_id: userId,
+            sport: cleanSport,
+            skill,
+            focus: str(body.focus, 200),
+            start_score: Number.isInteger(body.score) && body.score >= 0 && body.score <= 100 ? body.score : null,
+            fixes: (Array.isArray(body.fixes) ? body.fixes : []).slice(0, 5).map((f) => str(f, 60)).filter(Boolean),
+            plan: { days, tip: str(body.plan.tip, 300) },
+            progress: days.map((d) => d.drills.map((k) => Array(k.sets).fill(false))),
+            done_on: days.map(() => null)
+          })
+        });
+        // Training still starts if the photo column has not been added yet.
+        const [training] = await (photo
+          ? insert({ photo }).catch((e) => { if (!e.missingPhoto) throw e; return insert({}); })
+          : insert({}));
+        return respond({ training });
+      }
+
+      if (!validReservationId(body.trainingId)) {
+        return respond({ error: "Invalid training reference." }, 400);
+      }
+
+      if (task === "train_photo") {
+        const [found] = await db({ ...mine(body.trainingId), select: "photo" }).catch((e) => {
+          if (!e.missingPhoto) throw e;
+          return [{ photo: null }];
+        });
+        return found
+          ? respond({ photo: found.photo })
+          : respond({ error: "Training not found." }, 404);
+      }
+
+      if (task === "train_delete") {
+        const gone = await db(mine(body.trainingId), { method: "DELETE" });
+        return gone.length
+          ? respond({ deleted: true })
+          : respond({ error: "Training not found." }, 404);
+      }
+
+      const [row] = await db({ ...mine(body.trainingId), limit: "1" });
+      if (!row) return respond({ error: "Training not found." }, 404);
+
+      if (task === "train_save") {
+        const next = body.progress;
+        const fits = Array.isArray(next) && next.length === row.plan.days.length &&
+          next.every((day, i) => Array.isArray(day) && day.length === row.plan.days[i].drills.length &&
+            day.every((sets, k) => Array.isArray(sets) && sets.length === row.plan.days[i].drills[k].sets &&
+              sets.every((v) => typeof v === "boolean")));
+
+        // The athlete's own calendar date, which can be a day off from the server's.
+        const today = str(body.today, 10);
+        const gap = Math.abs(Date.parse(today + "T12:00:00Z") - Date.now());
+        if (!fits || !/^\d{4}-\d{2}-\d{2}$/.test(today) || !(gap < 48 * 3600e3)) {
+          return respond({ error: "Could not save that. Refresh and try again." }, 400);
+        }
+        if (row.status !== "active") {
+          return respond({ error: "This training is already finished." }, 409);
+        }
+
+        const doneOn = next.map((day, i) => day.flat().every(Boolean) ? row.done_on[i] || today : null);
+        // Unticking today's day takes it off the streak. Repeating the plan does not.
+        const undone = next.flat(2).some(Boolean) &&
+          row.done_on.some((d, i) => d === today && !doneOn[i]);
+        const trainedOn = [...new Set([
+          ...row.trained_on.filter((d) => d !== today || !undone), ...doneOn.filter(Boolean)
+        ])].sort().slice(-400);
+
+        const [training] = await db(mine(row.id), {
+          method: "PATCH",
+          body: JSON.stringify({ progress: next, done_on: doneOn, trained_on: trainedOn })
+        });
+        return respond({ training });
+      }
+
+      // train_compare: attach a newer saved analysis to show before and after.
+      if (!validReservationId(reservationId)) {
+        return respond({ error: "Invalid analysis reference." }, 400);
+      }
+      const h = await fetch(
+        supabaseUrl + "/rest/v1/athlescan_analysis_history?" + new URLSearchParams({
+          user_id: "eq." + userId, reservation_id: "eq." + reservationId,
+          select: "sport,score,fixes,created_at", limit: "1"
+        }),
+        { headers: serviceHeaders, signal: AbortSignal.timeout(8000) }
+      );
+      if (!h.ok) throw Error("History lookup failed: " + h.status);
+      const [analysis] = await h.json();
+      const score = Number(analysis?.score);
+      if (!analysis || analysis.sport !== row.sport || !Number.isFinite(score)) {
+        return respond({ error: "That analysis does not match this training." }, 404);
+      }
+
+      const complete = finished(row.progress);
+      const [training] = await db(mine(row.id), {
+        method: "PATCH",
+        body: JSON.stringify({
+          result: {
+            score: Math.round(score),
+            next: (Array.isArray(analysis.fixes) ? analysis.fixes : [])
+              .map((f) => str(f?.area, 60)).filter(Boolean).slice(0, 5)
+          },
+          ...(complete ? { status: "finished", finished_at: new Date().toISOString() } : {})
+        })
+      });
+      return respond({ training });
+
+    } catch (error) {
+      console.error(error);
+      return respond({
+        error: error.missingTable
+          ? "Training isn't set up yet. Run the Train setup SQL in Supabase."
+          : "Could not reach your training. Please try again."
       }, 502);
     }
   }
@@ -568,7 +760,7 @@ export default async (request) => {
                 thinkingConfig: {
                   thinkingLevel: task === "analyze" ? "MEDIUM" : "LOW"
                 },
-                maxOutputTokens: task === "plan" ? 1800 : 8192,
+                maxOutputTokens: task === "plan" ? 4096 : 8192,
                 responseMimeType: "application/json",
 ...(task === "analyze" ? {
   responseSchema: analysisSchema = {
