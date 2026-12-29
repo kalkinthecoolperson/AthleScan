@@ -868,10 +868,171 @@ html body .v .moment-text p{margin:6px 0 12px!important;font-size:15px;line-heig
 html body .moment-pic img{height:230px}
 }
 </style>
+<style id="train-tab">
+html body #v-train#v-train{--tr-red:#d3202d;--tr-line:#ff8a9226}
+html body #v-train#v-train>:is(h1,.sub){text-align:center;margin-left:auto!important;margin-right:auto!important}
+html body #v-train#v-train>h1{text-transform:none!important;max-width:16ch;font-size:clamp(44px,7.5vw,88px);line-height:1.1;letter-spacing:-.02em;overflow-wrap:anywhere}
+html body #v-train#v-train>#tr-back:not(.hide)~h1{max-width:20ch;font-size:clamp(34px,5vw,60px)}
+html body #v-train #tr-back:not(.hide){display:flex;width:max-content;margin:0 auto 18px;padding:10px 20px;min-height:44px;font-size:15px}
+#tr-view,#tr-view *{box-sizing:border-box;min-width:0}
+html body #tr-view :is(h2,h3,p,ul,ol){margin:0;max-width:none}
+html body #tr-view .card{margin:0;border:1px solid var(--tr-line);border-radius:24px!important;background:linear-gradient(#170809,#0b0304);box-shadow:inset 0 1px 0 #ffffff0d;padding:26px}
+html body #tr-view p{color:#d9c3c6}
+html body #tr-view .btn{margin:0;min-height:48px}
+.tr-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px}
+.tr-note{text-align:center;padding:16px}
+html body #tr-view .tr-note:empty{display:none}
+.tr-panel{text-align:center}
+html body #tr-view .tr-panel{padding:42px 22px}
+html body #tr-view .tr-panel h2{font-size:clamp(26px,4vw,40px);font-weight:600;letter-spacing:-.02em;line-height:1.2}
+html body #tr-view .tr-panel>p{max-width:46ch;margin:12px auto 0}
+html body #tr-view .tr-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;color:#b9a3a6;font-size:15px;padding:22px 8px}
+.tr-sum b{display:block;font-size:38px;font-weight:600;letter-spacing:-.02em;line-height:1.1;color:#fff}
+.tr-sum div+div{border-left:1px solid var(--tr-line)}
+html body #tr-view .tr-sec{font-size:22px;font-weight:600;margin:34px 0 14px;text-align:center}
+.tr-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+html body #tr-view .tr-plan{display:flex;flex-direction:column;width:100%;color:#fff;font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,transform .2s}
+html body #tr-view .tr-plan:hover{border-color:#f03a4599;transform:translateY(-3px)}
+.tr-plan small,.tr-past small{color:#b9a3a6;font-size:14.5px}
+html body #tr-view .tr-plan h3{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere}
+html body #tr-view .tr-plan p{margin-bottom:18px}
+.tr-dots{display:flex;gap:6px;margin:16px 0 14px}.tr-dots i{flex:1;height:7px;border-radius:9px;background:#3b1a1e}.tr-dots .on{background:var(--tr-red)}.tr-dots .at{box-shadow:0 0 0 1.5px #f03a45}
+.tr-go{margin-top:auto;align-self:flex-start;padding:10px 20px;border-radius:99px;font-size:15px;font-weight:600;background:linear-gradient(#ff5560,#c4121f)}
+html body #tr-view .tr-add{align-items:center;justify-content:center;text-align:center;border-style:dashed;border-color:#ff8a9240}
+html body #tr-view .tr-add p{margin:6px 0 0}html body #tr-view .tr-add h3{font-size:20px}
+.tr-add i{display:grid;place-items:center;width:50px;height:50px;margin-bottom:12px;border-radius:50%;background:var(--tr-red);font-style:normal;font-size:30px;line-height:1}
+html body #tr-view .tr-list{padding:8px 26px}
+html body #tr-view .tr-past{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;padding:17px 0;border:0;border-top:1px solid var(--tr-line);background:none;color:#fff;font:inherit;text-align:left;cursor:pointer}
+html body #tr-view .tr-list .tr-wrap:first-child .tr-past{border-top:0}.tr-past span:first-child b{display:block;font-size:17.5px;font-weight:600;overflow-wrap:anywhere}.tr-past:hover span:first-child b{color:#ffa3a8}
+.tr-gain{color:#b9a3a6;font-size:18px;white-space:nowrap}.tr-gain b{color:#ff5a66;font-size:25px;font-weight:600}
+html body #tr-view .tr-days{display:flex;list-style:none;padding:0;margin-bottom:24px}
+.tr-days li{flex:1;position:relative;text-align:center}
+.tr-days li+li::before{content:"";position:absolute;top:22px;right:50%;width:100%;height:2px;background:#3b1a1e}
+.tr-days .done::before,.tr-days .now::before{background:var(--tr-red)!important}
+html body #tr-view .tr-days button{position:relative;z-index:1;width:100%;padding:0 3px;border:0;background:none;color:#b9a3a6;font:inherit;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere;cursor:pointer}
+html body #tr-view .tr-days button:disabled{cursor:default;opacity:1}
+.tr-days i{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 9px;border-radius:50%;border:1px solid #ff8a9240;background:#14070a;font-style:normal;font-weight:600;font-size:17px}
+html body #tr-view .tr-days :is(.done,.now) button{color:#fff}
+.tr-days .done i{background:var(--tr-red);border-color:var(--tr-red)}.tr-days .now i{border:2px solid #f03a45}
+.tr-days .view i{box-shadow:0 0 0 3px #050102,0 0 0 5px #ff8a92}
+.tr-cols{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:18px;align-items:start}
+.tr-side{display:grid;gap:18px}
+.tr-dayhead{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+html body #tr-view .tr-dayhead h2{font-size:clamp(24px,3vw,31px);font-weight:600;letter-spacing:-.02em;line-height:1.2;text-align:left}
+.tr-dayhead span{flex:none;color:#ffa3a8;font-size:14.5px}
+html body #tr-view .tr-dayhead+p{margin-top:8px;text-align:left}
+.tr-drill{margin-top:16px;padding:19px;border:1px solid var(--tr-line);border-radius:18px;background:#070203}
+.tr-drill.ok{border-color:#f03a4580}
+html body #tr-view .tr-drill h3{display:flex;justify-content:space-between;gap:10px;font-size:18.5px;font-weight:650;text-align:left}
+.tr-drill h3 span{color:#ff5a66}
+html body #tr-view .tr-drill p{margin-top:5px;text-align:left}
+.tr-sets{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+html body #tr-view .tr-sets button{flex:1 1 110px;min-height:48px;padding:8px 12px;border-radius:13px;border:1px solid #ff8a9240;background:#ff8a920f;color:#d9c3c6;font:inherit;font-size:15px;font-weight:550;cursor:pointer}
+html body #tr-view .tr-sets button[aria-pressed=true]{background:var(--tr-red);border-color:var(--tr-red);color:#fff}
+.tr-done{margin-top:20px;padding:24px 18px;border-radius:18px;text-align:center;background:linear-gradient(#5a0d18,#2a060c);border:1px solid #f03a4580}
+html body #tr-view .tr-done h3{font-size:22px;font-weight:600}html body #tr-view .tr-done p{margin-top:5px}.tr-done .tr-row{margin-top:16px}
+html body #tr-view .tr-side h2{font-size:17px;font-weight:650;margin-bottom:12px;text-align:left}
+html body #tr-view .tr-side p{font-size:15px;text-align:left}
+.tr-big{font-size:44px;font-weight:600;letter-spacing:-.02em;line-height:1.1}.tr-big span{color:#ff5a66}
+html body #tr-view .tr-side .btn{margin-top:14px}
+html body #tr-view .tr-fixes{list-style:none;padding:0}
+html body #tr-view .tr-fixes li{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--tr-line);font-size:15.5px;text-align:left}
+html body #tr-view .tr-fixes li:first-child{border-top:0;padding-top:0}.tr-fixes span{color:#ff8a92;white-space:nowrap}
+.tr-vs{display:flex;justify-content:center;align-items:center;gap:clamp(18px,5vw,44px);margin:26px 0 4px;color:#b9a3a6;font-size:15px}
+.tr-vs b{display:block;font-size:clamp(54px,11vw,96px);font-weight:600;letter-spacing:-.03em;line-height:1;color:#8f7579}.tr-vs div:last-child b{color:#ff5a66}.tr-vs>span{font-size:34px;color:#ff8a92}
+.tr-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+html body #tr-view .tr-two h2{font-size:18px;font-weight:650;margin-bottom:12px}
+html body #tr-view .tr-remove{display:flex;width:max-content;margin:26px auto 0;padding:10px 20px;font-size:15px}
+html body #tr-view .tr-tip{margin-top:20px;text-align:center;font-size:15px}
+#v-train :focus-visible{outline:2px solid #ff8a92;outline-offset:3px}
+html body #v-analyze #retest-note{margin:0 auto 18px!important;text-align:center;color:#ffa3a8}
+html body #out .tr-start{margin:18px auto 0}
+html body #out .tr-start-note{margin:10px auto 0;text-align:center;font-size:14px}
+html body #out .tr-start-status{margin:10px 0 0;text-align:center;color:#ffa3a8}html body #out .tr-start-status:empty{display:none}
+html body #out .tr-out .tr-vs{margin:12px 0}
+@media(max-width:820px){.tr-cols,.tr-two{grid-template-columns:minmax(0,1fr)}html body #tr-view .card{padding:22px 17px}}
+@media(max-width:700px){.tr-plans{grid-template-columns:minmax(0,1fr)}html body #tr-view .tr-list{padding:6px 17px}.tr-sum b{font-size:32px}html body #tr-view .tr-sum{font-size:14px;padding:18px 4px}html body #tr-view .tr-days button{font-size:12.5px}.tr-days i{width:42px;height:42px}.tr-days li+li::before{top:20px}}
+@media(max-width:430px){html body .top .tabs button{padding-left:10px;padding-right:10px;font-size:14.5px}}
+@media(max-width:350px){html body .top .tabs{gap:0}html body .top .tabs button{padding-left:7px;padding-right:7px;font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){html body #tr-view .tr-plan{transition:none}}
+html body #v-train #tr-back.hide{display:none!important}
+html body #tr-view .tr-plan:not(.tr-add) :is(h3,p){text-align:left;margin-left:0;margin-right:0}
+html body #tr-view .tr-side .tr-big{text-align:left}
+@media(max-width:700px){html body #tr-view .tr-sets button{padding:8px 4px;font-size:14px;flex-basis:120px}}
+.tr-wrap{position:relative;display:grid}
+html body #tr-view .tr-trash{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:#ff8a92;cursor:pointer}
+html body #tr-view .tr-trash:hover{background:#ff8a921f;color:#fff}html body #tr-view .tr-trash:disabled{opacity:.5;cursor:wait}
+html body #tr-view .tr-wrap .tr-plan :is(small,h3){padding-right:44px}
+html body #tr-view .tr-list .tr-trash{top:50%;right:-10px;margin-top:-22px}html body #tr-view .tr-list .tr-past{padding-right:46px}
+:is(#v-analyze,#v-train,#v-dashboard,#v-report):not(.hide)~.footer-credit{display:none!important}
+/* Photos, streak week and plan header */
+html body #v-train.tr-in>:is(h1,.sub){display:none!important}
+html body #v-train.tr-in #tr-back:not(.hide){margin:0 0 18px}
+html body #tr-view :is(.tr-plan,.tr-head){position:relative;overflow:hidden;isolation:isolate}
+.tr-photo{position:absolute;z-index:-1;inset:0 0 0 38%;overflow:hidden;-webkit-mask-image:linear-gradient(to right,transparent,#000 75%);mask-image:linear-gradient(to right,transparent,#000 75%);opacity:.6;transition:opacity .3s}
+.tr-photo img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 35%}.tr-photo .blur{display:none}
+.tr-photo.tall .blur{display:block;filter:blur(20px) brightness(.8);transform:scale(1.15)}.tr-photo.tall .shot{inset:0 auto 0 56%;width:auto;max-width:none;transform:translateX(-50%);-webkit-mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
+.tr-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(#5a0d1833,#0b0304cc)}
+.tr-photo.mark{display:grid;place-items:center end;padding-right:4%;opacity:1;-webkit-mask-image:none;mask-image:none}.tr-photo.mark::after{content:none}.tr-photo.mark svg{height:120%;fill:#c8101f1f;stroke:#f03a4540;stroke-width:.6}
+.tr-plan:hover .tr-photo:not(.mark){opacity:.8}
+html body #tr-view .tr-plan .tr-go{margin-top:6px}
+html body #tr-view .tr-plan p{margin:6px 0 0}
+html body #tr-view .tr-plan:not(.tr-add){min-height:232px}
+html body #tr-view .tr-plan:not(.tr-add) h3{margin-top:auto;padding-right:0}
+html body #tr-view .tr-trash{background:#070203b3;color:#fff}html body #tr-view .tr-trash:hover{background:#d3202d}
+html body #tr-view .tr-list .tr-trash{background:none;color:#ff8a92}
+.tr-plans.one{grid-template-columns:minmax(0,1fr)}
+html body #tr-view .tr-hero.tr-hero{min-height:360px;padding:34px;border-color:#f03a4566;box-shadow:0 18px 60px #c4121f2e,inset 0 1px 0 #ffffff14}
+.tr-hero .tr-photo{opacity:.95;-webkit-mask-image:linear-gradient(to right,transparent 3%,#000 65%);mask-image:linear-gradient(to right,transparent 3%,#000 65%)}.tr-hero:hover .tr-photo:not(.mark){opacity:1}
+.tr-hero .tr-photo::after{background:linear-gradient(transparent 40%,#0b0304b3)}.tr-hero .tr-photo.mark{opacity:1}
+html body #tr-view .tr-hero small{font-size:16px;color:#ffa3a8}
+html body #tr-view .tr-hero h3{font-size:clamp(38px,6vw,68px);line-height:1.05;max-width:12ch}
+html body #tr-view .tr-hero p{font-size:18px;color:#fff;max-width:30ch}
+.tr-hero .tr-dots{width:min(340px,100%);margin:22px 0 18px}
+html body #tr-view .tr-hero .tr-go{padding:14px 26px;font-size:16.5px}.tr-hero .tr-go{box-shadow:0 6px 26px #e0202c66}
+html body #tr-view .tr-sum{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 30px}
+html body #tr-view .tr-sum div+div{border:0}
+.tr-streak{display:flex;align-items:center;gap:14px;text-align:left}html body #tr-view .tr-streak b{font-size:64px;letter-spacing:-.04em;line-height:1;background:linear-gradient(#fff 15%,#ff5560);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.05em}
+.tr-streak strong,.tr-streak small{display:block}.tr-streak strong{color:#fff;font-size:18px;font-weight:600}.tr-streak small{font-size:14.5px}
+html body #tr-view .tr-week{display:flex;gap:9px;list-style:none;padding:0}.tr-week li{text-align:center;font-size:13.5px}
+.tr-week i{display:grid;place-items:center;width:36px;height:36px;margin-bottom:5px;border-radius:50%;background:#26090d;color:#fff;font-style:normal;font-size:15px}.tr-week .on i{background:linear-gradient(#ff5560,#c4121f)}.tr-week .today i{box-shadow:0 0 0 2px #0f0506,0 0 0 4px #ff8a92}.tr-week .today{color:#fff}
+.tr-counts{display:flex;gap:26px}.tr-counts b{font-size:30px}
+html body #tr-view .tr-head{display:flex;align-items:flex-end;min-height:280px;padding:32px;margin-bottom:26px}
+html body #tr-view .tr-head .tr-photo{opacity:.95;-webkit-mask-image:linear-gradient(to right,transparent 3%,#000 65%);mask-image:linear-gradient(to right,transparent 3%,#000 65%)}
+.tr-head .tr-photo:not(.mark)::after{background:linear-gradient(transparent 40%,#0b0304b3)}
+.tr-wrap:has(>.tr-hero){margin-top:18px}
+html body #tr-view .tr-add:nth-child(odd){grid-column:1/-1}
+.tr-headtext small{display:block;text-align:left;color:#ffa3a8;font-size:16px}
+html body #tr-view .tr-head h1{margin:4px 0 0;max-width:14ch;font-size:clamp(36px,6vw,68px);font-weight:600;letter-spacing:-.02em;line-height:1.05;text-align:left;overflow-wrap:anywhere}
+html body #tr-view .tr-head p{margin-top:10px;font-size:17px;text-align:left}
+html body #tr-view .tr-dayhead{align-items:center}html body #tr-view .tr-dayhead p{margin-top:6px;text-align:left}
+.tr-ring{flex:none;display:grid;place-content:center;width:82px;height:82px;border-radius:50%;text-align:center;line-height:1.15;background:radial-gradient(closest-side,#120608 82%,transparent 84%),conic-gradient(#ff4753 var(--p),#3b1a1e 0)}.tr-ring b{font-size:20px;font-weight:600}.tr-ring small{color:#b9a3a6;font-size:13px}
+.tr-ring.full{background:linear-gradient(#ff5560,#c4121f)}.tr-ring.full small{color:#fff}
+html body #tr-view .tr-drill{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px}
+.tr-num{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#2a0b10;color:#ff8a92;font-style:normal;font-size:18px;font-weight:600}.tr-drill.ok .tr-num{background:var(--tr-red);color:#fff}
+html body #tr-view .tr-intro{align-items:center;min-height:400px;margin:0}html body #tr-view .tr-intro h2{font-size:clamp(32px,4.6vw,54px);font-weight:600;letter-spacing:-.02em;line-height:1.08;text-align:left}html body #tr-view .tr-intro p{max-width:34ch}.tr-intro .tr-row{justify-content:flex-start}html body #tr-view .tr-intro .tr-note{padding:14px 0 0}
+.tr-track{position:relative;height:9px;margin:12px 0 14px;border-radius:9px;background:#3b1a1e;overflow:hidden}.tr-track i{position:absolute;top:0;bottom:0;left:0;background:linear-gradient(90deg,#c4121f,#ff5560)}.tr-track .base,.tr-track .down{background:#8f7579}
+.tr-panel .tr-track{max-width:440px;margin:22px auto 20px}
+@media(max-width:820px){html body #tr-view .tr-sum{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:20px 18px;gap:20px 12px}html body #tr-view .tr-week{grid-column:1/-1;grid-row:2;justify-content:space-between}.tr-counts{gap:16px}.tr-counts b{font-size:24px}html body #tr-view .tr-counts{font-size:13.5px}html body #tr-view .tr-streak b{font-size:52px}}
+@media(max-width:700px){
+.tr-photo{inset:0 0 0 30%}
+html body #tr-view .tr-hero.tr-hero{min-height:470px;padding:22px 18px}
+html body #tr-view .tr-head{min-height:330px;padding:20px 18px}
+html body #tr-view :is(.tr-hero,.tr-head) .tr-photo{inset:0 0 34% 0;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+html body #tr-view .tr-intro{align-items:flex-end;min-height:480px}
+html body #tr-view .tr-hero small{text-shadow:0 1px 10px #000}
+.tr-hero .tr-dots{width:100%}
+html body #tr-view .tr-drill{padding:16px 14px;gap:12px}.tr-num{width:32px;height:32px;font-size:16px}
+.tr-ring{width:70px;height:70px}.tr-ring b{font-size:17px}
+html body #v-train.tr-in #tr-back:not(.hide){margin-bottom:14px}
+}
+@media(max-width:400px){html body #tr-view .tr-counts{gap:12px;font-size:12.5px}.tr-streak{gap:9px}html body #tr-view .tr-streak small{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.tr-photo{transition:none}}
+</style>
 </head>
 <body>
 <main>
-<div class="top"><button class="logo" onclick="tab('home')" aria-label="AthleScan AI, home"><svg viewBox="0 0 160 130" width="36" height="30" aria-hidden="true"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z" fill="#C8101F"/><path d="M12 114L51 99H65L41 114Z" fill="#F03A45"/></svg><span class="wm">AthleScan</span></button><nav class="tabs" aria-label="Sections"><button id="t-analyze" onclick="tab('analyze')">Analyze</button><button id="t-dashboard" onclick="tab('dashboard')">Dashboard</button><button id="t-how" onclick="tab('how')">About</button></nav><button class="account-button" id="account-toggle" type="button" aria-expanded="false">Account</button></div><div id="account-panel" class="account-panel hide" aria-label="Account"><p id="account-status">Loading account…</p><div class="quota-label">Analyses remaining</div><div id="quota-count">— / 6</div><div id="quota-segments" aria-hidden="true"></div><p id="account-quota" class="muted"></p><button class="btn" id="account-signin" type="button">Sign in with Google</button><button class="btn ghost hide" id="account-signout" type="button">Sign out</button></div>
+<div class="top"><button class="logo" onclick="tab('home')" aria-label="AthleScan AI, home"><svg viewBox="0 0 160 130" width="36" height="30" aria-hidden="true"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z" fill="#C8101F"/><path d="M12 114L51 99H65L41 114Z" fill="#F03A45"/></svg><span class="wm">AthleScan</span></button><nav class="tabs" aria-label="Sections"><button id="t-analyze" onclick="tab('analyze')">Analyze</button><button id="t-train" onclick="TR.open=null;tab('train')">Train</button><button id="t-dashboard" onclick="tab('dashboard')">Dashboard</button><button id="t-how" onclick="tab('how')">About</button></nav><button class="account-button" id="account-toggle" type="button" aria-expanded="false">Account</button></div><div id="account-panel" class="account-panel hide" aria-label="Account"><p id="account-status">Loading account…</p><div class="quota-label">Analyses remaining</div><div id="quota-count">— / 6</div><div id="quota-segments" aria-hidden="true"></div><p id="account-quota" class="muted"></p><button class="btn" id="account-signin" type="button">Sign in with Google</button><button class="btn ghost hide" id="account-signout" type="button">Sign out</button></div>
 <div id="v-home" class="v">
 <div class="hero-text"><h1>Analyze your technique.</h1>
 <p class="sub">Upload a short clip in any sport. Get feedback on your form and see how it compares to pro mechanics for free.</p>
@@ -885,6 +1046,7 @@ html body .moment-pic img{height:230px}
 <h1>Analyze</h1>
 <p class="sub">Pick a sport and upload a short clip to get feedback on your form.</p>
 
+<p id="retest-note" class="hide" role="status"></p>
 <div class="workspace">
 
 <section class="card"><h2>Choose your sport</h2>
@@ -933,6 +1095,8 @@ html body .moment-pic img{height:230px}
   <p class="note">Scores are AI estimates from sampled frames, not objective measurements. Historical analyses completed before this feature was installed are not automatically available.</p>
   <button class="btn" onclick="tab('analyze')">Start analyzing</button>
 </div>
+
+<div id="v-train" class="v hide"><button class="btn ghost hide" id="tr-back" type="button">← All training</button><h1 id="tr-title">Train</h1><p class="sub" id="tr-sub">All your training in one place.</p><div id="tr-view"></div></div>
 
 <div id="v-how" class="v hide">
 <h1>About</h1>
@@ -1016,11 +1180,11 @@ async function googleSignIn(status){var f=window.athleFirebase;
 if(!f){status.textContent=signInError({message:"Google sign-in couldn’t load. Refresh the page, and turn off any ad blocker if it keeps happening."});return}
 status.textContent="Opening Google sign-in…";
 try{await f.signInWithPopup(f.auth,new f.GoogleAuthProvider());if(status.id!=="account-status")status.textContent=""}catch(e){console.warn("Google sign-in:",e&&e.code,e&&e.message);status.textContent=signInError(e)}}
-setTimeout(function(){if(!authReady){authFailed=true;if(!$("v-dashboard").classList.contains("hide"))loadDashboard()}},6000);
+setTimeout(function(){if(!authReady){authFailed=true;if(!$("v-dashboard").classList.contains("hide"))loadDashboard();if(!$("v-train").classList.contains("hide"))loadTrain()}},6000);
 $("account-signin").onclick=function(){googleSignIn($("account-status"))};
 $("dash-signin").onclick=function(){googleSignIn($("dash-lock-status"))};
 $("account-signout").onclick=async function(){if(window.athleFirebase)await window.athleFirebase.signOut(window.athleFirebase.auth)};
-function initFirebaseAuth(){var f=window.athleFirebase;if(!f)return;f.onAuthStateChanged(f.auth,function(user){authUser=user;authReady=true;quotaRemaining=null;quotaRetryAt=null;guestLocked=false;upd();refreshQuota();if(!user&&!$("v-report").classList.contains("hide"))tab("dashboard");else if(!$("v-dashboard").classList.contains("hide")||!user)loadDashboard()},function(error){authReady=false;$("account-status").textContent=error.message;upd()})}
+function initFirebaseAuth(){var f=window.athleFirebase;if(!f)return;f.onAuthStateChanged(f.auth,function(user){authUser=user;authReady=true;quotaRemaining=null;quotaRetryAt=null;guestLocked=false;upd();refreshQuota();trainAuthChanged();if(!user&&!$("v-report").classList.contains("hide"))tab("dashboard");else if(!$("v-dashboard").classList.contains("hide")||!user)loadDashboard()},function(error){authReady=false;$("account-status").textContent=error.message;upd()})}
 if(window.athleFirebase)initFirebaseAuth();else window.addEventListener("athle-firebase-ready",initFirebaseAuth,{once:true});
 async function refreshQuota(){try{var data=await apiTask({task:"status"});quotaRemaining=data.remaining;guestLocked=!authUser&&!!data.guestLimit;quotaRetryAt=data.retryAt&&data.remaining===0?data.retryAt:null;upd()}catch(e){console.warn("Could not refresh quota:",e);$("account-quota").textContent="Could not check usage. Try again later."}}
 function lst(){var q=$("q").value.trim().toLowerCase();$("cats").classList.toggle("off",!!q);sp.textContent="";var m=SP.filter(function(x){return x.n.toLowerCase().indexOf(q)>-1&&(q||cat==="All"||CAT[x.n]===cat)}),ex=false;
@@ -1155,7 +1319,7 @@ if(guestLocked&&!authUser){googleSignIn($("guest-gate-status"));return}
 if(!$("focus").value.trim()){upd();$("focus").focus();return;}
 if(analysisRunning)return;
 analysisRunning=true;upd();$("out").classList.add("hide");$("busy").classList.remove("hide");$("msg").textContent="Grabbing key frames…";$("pb").style.width="5%";
-var reservationId=null;
+var reservationId=null,run=retest&&retest.sport===sport&&retest.focus===$("focus").value.trim()?retest:null;
 try{
 var fr=await frames(12);
 $("msg").textContent="Checking your analysis limit…";var reserved=await apiTask({task:"reserve"});reservationId=reserved.reservationId;quotaRemaining=reserved.remaining;upd();
@@ -1185,6 +1349,7 @@ await refreshQuota();
   return;
 }
 $("busy").classList.add("hide");
+if(run)await trCompare(run,completedReservationId);
 await refreshQuota();
 analysisRunning=false;
 upd();
@@ -1193,10 +1358,10 @@ upd();
 async function mkPlan(btn){var L=window.LAST,pc=$("plan");btn.disabled=true;btn.textContent="Building your plan…";pc.textContent="";
 try{var fx=(L.r.fixes||[]).map(function(x,i){return (i+1)+". "+x.area+": "+x.issue+" (cue: "+x.fix+")"}).join("\n");
 if(!fx)throw new Error("There are no fixes to build a plan from. Try another clip.");
-var p="You are a youth sports coach. Build a safe, simple 5-day practice plan (10-15 minutes per day, no special equipment where possible) for a young athlete doing: "+L.sport+(L.r.action?" ("+L.r.action+")":"")+". Their top fixes:\n"+fx+"\n\nEach day has a short focus and 2-3 drills with reps or time and one plain-language how-to sentence. Begin every day with a quick warm-up. Reply ONLY with JSON, no markdown: {\"intro\":\"1 sentence\",\"days\":[{\"day\":\"Day 1\",\"focus\":\"...\",\"drills\":[{\"name\":\"...\",\"reps\":\"...\",\"how\":\"...\"}]}],\"tip\":\"1 sentence on rest and safety\"}";
-var data=await apiTask({task:"plan",prompt:p});var r=data.result;var c=el("div","card");c.appendChild(el("h2",null,"Your 5-day practice plan"));c.appendChild(el("p",null,r.intro||""));
-(r.days||[]).forEach(function(d){var w=el("div","fix low");w.appendChild(el("div","tag",(d.day||"")+" · "+(d.focus||"")));var u=el("ul");(d.drills||[]).forEach(function(k){var li=el("li");li.appendChild(el("b",null,(k.name||"")+" – "+(k.reps||"")+". "));li.appendChild(document.createTextNode(k.how||""));u.appendChild(li)});w.appendChild(u);c.appendChild(w)});
-c.appendChild(el("p","note",r.tip||"Rest if anything hurts, and check with a coach."));pc.appendChild(c);pc.scrollIntoView({behavior:"smooth"});btn.textContent="Rebuild practice plan"}
+var p="You are a youth sports coach. Build a safe, simple 5-day practice plan (10-15 minutes per day, no special equipment where possible) for a young athlete doing: "+L.sport+(L.r.action?" ("+L.r.action+")":"")+". Their top fixes:\n"+fx+"\n\nEach day has a focus (1-2 words naming the body part or theme), a title (2-5 words, like a coach would say it), why (1 short sentence on what this fixes), fix (the number of the fix above it works on, or 0 if several) and a quick warm-up plus 2 drills. For each drill give sets (a whole number 1-4), reps (the reps or time for ONE set, like \"10 reps\" or \"30 seconds\", never the number of sets) and one plain-language how-to sentence. The warm-up is the first drill, with sets 1. Give exactly 5 days. Reply ONLY with JSON, no markdown: {\"intro\":\"1 sentence\",\"days\":[{\"day\":\"Day 1\",\"focus\":\"...\",\"title\":\"...\",\"why\":\"...\",\"fix\":1,\"drills\":[{\"name\":\"...\",\"sets\":3,\"reps\":\"...\",\"how\":\"...\"}]}],\"tip\":\"1 sentence on rest and safety\"}";
+var data=await apiTask({task:"plan",prompt:p});var r=trPlanDays(data.result);var c=el("div","card");c.appendChild(el("h2",null,"Your 5-day practice plan"));c.appendChild(el("p",null,r.intro||""));
+(r.days||[]).forEach(function(d){var w=el("div","fix low");w.appendChild(el("div","tag",(d.day||"")+" · "+(d.focus||"")));var u=el("ul");(d.drills||[]).forEach(function(k){var li=el("li");li.appendChild(el("b",null,(k.name||"")+" – "+trReps(k)+". "));li.appendChild(document.createTextNode(k.how||""));u.appendChild(li)});w.appendChild(u);c.appendChild(w)});
+c.appendChild(el("p","note",r.tip||"Rest if anything hurts, and check with a coach."));if((r.days||[]).length)c.appendChild(trStartButton(r,L));pc.appendChild(c);pc.scrollIntoView({behavior:"smooth"});btn.textContent="Rebuild practice plan"}
 catch(e){pc.appendChild(el("p","note",cleanErr((e&&e.message)||"Couldn’t build a plan. Try again.")));btn.textContent="Build my practice plan"}
 btn.disabled=false}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
@@ -1242,7 +1407,7 @@ if(Number.isFinite(x.x)&&Number.isFinite(x.y)&&x.x>=0&&x.x<=1&&x.y>=0&&x.y<=1){v
 var a=el("div","do");a.appendChild(el("b",null,"Try this: "));a.appendChild(document.createTextNode(x.fix||""));d.appendChild(a);
 if(x.drill){var dr=el("div");dr.appendChild(el("b",null,"Drill: "));dr.appendChild(document.createTextNode(x.drill));d.appendChild(dr)}f.appendChild(d)});
 if(!(r.fixes||[]).length)f.appendChild(el("p",null,"No fixes to show – try a clip with your whole body visible."));
-o.appendChild(f);window.LAST={r:r,sport:sport};var pb=el("button","btn","Build my practice plan");pb.onclick=function(){mkPlan(pb)};o.appendChild(pb);var pc=el("div");pc.id="plan";o.appendChild(pc);
+o.appendChild(f);window.LAST={r:r,sport:sport,focus:$("focus").value.trim(),fr:fr};var pb=el("button","btn","Build my practice plan");pb.onclick=function(){mkPlan(pb)};o.appendChild(pb);var pc=el("div");pc.id="plan";o.appendChild(pc);
 // Show feedback only after a successful completed analysis.
 var feedback=el("section","card feedback-card");
 feedback.appendChild(el("h2",null,"Was this analysis helpful?"));
@@ -1306,7 +1471,7 @@ async function loadDashboard(){
   });
   renderSportTabs(rows);
 }
-function showSaved(x){["home","analyze","dashboard","how"].forEach(function(k){$("v-"+k).classList.add("hide")});$("v-report").classList.remove("hide");var o=$("saved-report");o.textContent="";o.appendChild(el("p","eyebrow","SAVED ANALYSIS"));o.appendChild(el("h1",null,(x.action||x.sport||"Technique")+" feedback"));var c=el("section","card");c.appendChild(el("h2",null,"Technique assessment"));c.appendChild(el("div","dashboard-number",x.score==null?"—":x.score+"/100"));c.appendChild(el("p",null,x.summary||""));o.appendChild(c);var st=el("section","card");st.appendChild(el("h2",null,"Strengths"));(Array.isArray(x.strengths)?x.strengths:[]).forEach(function(t){st.appendChild(el("p",null,t))});o.appendChild(st);var f=el("section","card");f.appendChild(el("h2",null,"Priority corrections"));(Array.isArray(x.fixes)?x.fixes:[]).forEach(function(t){var d=el("div","fix");d.appendChild(el("h3",null,t.area||"Correction"));[["Issue",t.issue],["Visible evidence",t.evidence],["Feedback",t.fix],["Coaching cue",t.cue],["Drill",t.drill]].forEach(function(pair){if(!pair[1])return;var p=el("p");p.appendChild(el("b",null,pair[0]+": "));p.appendChild(document.createTextNode(pair[1]));d.appendChild(p)});f.appendChild(d)});o.appendChild(f);o.appendChild(el("p","ref","Saved history does not include original video frames, movement phases or practice plans."));window.scrollTo({top:0,behavior:"instant"});rvAll()}
+function showSaved(x){["home","analyze","train","dashboard","how"].forEach(function(k){$("v-"+k).classList.add("hide")});$("v-report").classList.remove("hide");var o=$("saved-report");o.textContent="";o.appendChild(el("p","eyebrow","SAVED ANALYSIS"));o.appendChild(el("h1",null,(x.action||x.sport||"Technique")+" feedback"));var c=el("section","card");c.appendChild(el("h2",null,"Technique assessment"));c.appendChild(el("div","dashboard-number",x.score==null?"—":x.score+"/100"));c.appendChild(el("p",null,x.summary||""));o.appendChild(c);var st=el("section","card");st.appendChild(el("h2",null,"Strengths"));(Array.isArray(x.strengths)?x.strengths:[]).forEach(function(t){st.appendChild(el("p",null,t))});o.appendChild(st);var f=el("section","card");f.appendChild(el("h2",null,"Priority corrections"));(Array.isArray(x.fixes)?x.fixes:[]).forEach(function(t){var d=el("div","fix");d.appendChild(el("h3",null,t.area||"Correction"));[["Issue",t.issue],["Visible evidence",t.evidence],["Feedback",t.fix],["Coaching cue",t.cue],["Drill",t.drill]].forEach(function(pair){if(!pair[1])return;var p=el("p");p.appendChild(el("b",null,pair[0]+": "));p.appendChild(document.createTextNode(pair[1]));d.appendChild(p)});f.appendChild(d)});o.appendChild(f);o.appendChild(el("p","ref","Saved history does not include original video frames, movement phases or practice plans."));window.scrollTo({top:0,behavior:"instant"});rvAll()}
 var dashboardSelectedSport="__all__";
 function renderSportTabs(rows){
   var tabs=$("db-sport-tabs");tabs.textContent="";
@@ -1334,7 +1499,7 @@ function drawDashboardChart(rows){
   groups.forEach(function(g,j){var subset=points.filter(x=>(x.sport||"Other")===g),color=colors[j%colors.length],coords=subset.map(function(x,i){return [42+i*580/Math.max(1,subset.length-1),215-Number(x.score)*1.85]});add("polyline",{points:coords.map(p=>p.join(",")).join(" "),fill:"none",stroke:color,"stroke-width":3});coords.forEach(function(p,i){var c=add("circle",{cx:p[0],cy:p[1],r:4,fill:color});var t=document.createElementNS(ns,"title");t.textContent=g+": "+subset[i].score;c.appendChild(t);if(dashboardSelectedSport!=="__all__")add("text",{x:p[0],y:p[1]-10,fill:color,"font-size":12}).textContent=subset[i].score})});
   chart.appendChild(svg);groups.forEach(function(g,j){var t=el("span",null,"● "+g+"  ");t.style.color=colors[j%colors.length];chart.appendChild(t)});
 }
-function tab(n){$("v-report").classList.add("hide");closeAccount();["home","analyze","dashboard","how"].forEach(function(k){$("v-"+k).classList.toggle("hide",k!==n);var b=$("t-"+k);if(b)b.classList.toggle("on",k===n)});if(n==="dashboard")loadDashboard();scrollTo({top:0});rvAll()}
+function tab(n){$("v-report").classList.add("hide");closeAccount();["home","analyze","train","dashboard","how"].forEach(function(k){$("v-"+k).classList.toggle("hide",k!==n);var b=$("t-"+k);if(b)b.classList.toggle("on",k===n)});if(n==="dashboard")loadDashboard();if(n==="train")loadTrain();scrollTo({top:0});rvAll()}
 var io=null;
 function rvAll(){if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
 io=io||new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("vis");io.unobserve(e.target)}})},{threshold:0.06,rootMargin:"0px 0px 28px 0px"});
@@ -1354,6 +1519,140 @@ g.addEventListener("scroll",function(){clearTimeout(scrollEndTimer);clearTimeout
 ["touchend","pointerup","pointercancel","keyup"].forEach(function(e){g.addEventListener(e,function(){clearTimeout(scrollEndTimer);scrollEndTimer=setTimeout(scheduleNext,180)},{passive:true})});
 document.addEventListener("visibilitychange",function(){clearTimeout(timer);if(!document.hidden)scheduleNext()});
 scheduleNext()})();
+</script>
+<script id="train-script">
+// Train tab: 5-day plans saved to the signed-in account.
+var TR={list:null,user:null,open:null,day:null,error:"",setup:false},retest=null;
+function trEl(tag,cls){var e=el(tag,cls||null);for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c!=null&&c!==false)e.appendChild(typeof c==="object"?c:document.createTextNode(String(c)))}return e}
+function trBtn(cls,text,fn){var b=trEl("button",cls,text);b.type="button";b.onclick=fn;return b}
+function trDate(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function trShift(s,n){var p=s.split("-").map(Number);return trDate(new Date(p[0],p[1]-1,p[2]+n,12))}
+function trFull(t,i){return t.progress[i].every(function(d){return d.every(Boolean)})}
+function trFlat(t,i){return [].concat.apply([],t.progress[i])}
+function trNext(t){for(var i=0;i<t.progress.length;i++)if(!trFull(t,i))return i;return -1}
+// The day to open on: the first one that is not finished.
+function trCurrent(t){var n=trNext(t);return n<0?t.progress.length-1:n}
+function trToday(t){return t.done_on.indexOf(trDate())>-1}
+function trStreak(){var set={};(TR.list||[]).forEach(function(t){(t.trained_on||[]).forEach(function(d){set[d]=1})});var d=trDate(),n=0;if(!set[d])d=trShift(d,-1);while(set[d]){n++;d=trShift(d,-1)}return n}
+function trCount(n,w){return n+" "+w+(n===1?"":"s")}
+function trFind(id){return (TR.list||[]).filter(function(t){return t.id===id})[0]}
+function trPut(t){var i=TR.list?TR.list.findIndex(function(x){return x.id===t.id}):-1;if(i<0)(TR.list=TR.list||[]).unshift(t);else TR.list[i]=t}
+
+// Each training shows one frame from the analysis it came from, or the AthleScan mark if it has none.
+var trPics={};
+function trPhoto(t){var d=trEl("span","tr-photo mark"),src=t&&trPics[t.id];d.setAttribute("aria-hidden","true");
+d.innerHTML='<svg viewBox="0 0 160 130"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z"/></svg>';
+if(src)trShow(d,src);else if(t&&src===undefined){trPics[t.id]=null;var user=authUser;apiTask({task:"train_photo",trainingId:t.id}).then(function(x){if(authUser!==user||!x.photo)return;trPics[t.id]=x.photo;document.querySelectorAll('[data-pic="'+t.id+'"]').forEach(function(e){trShow(e,x.photo)})}).catch(function(){if(authUser===user)delete trPics[t.id]})}
+if(t)d.dataset.pic=t.id;return d}
+function trShow(d,src){d.className="tr-photo";d.textContent="";["blur","shot"].forEach(function(c){var i=new Image();i.className=c;i.alt="";i.src=src;if(c==="shot")i.onload=function(){d.classList.toggle("tall",i.naturalHeight>i.naturalWidth)};d.appendChild(i)})}
+// Shrink the frame behind the top fix to a small picture for saving.
+async function trFrame(L){var fr=L.fr||[],f=(L.r.fixes||[])[0],pick=f&&fr[f.frame-1]||fr[Math.floor(fr.length/2)];if(!pick)return null;
+try{var i=new Image();i.src=pick.url;await i.decode();var c=document.createElement("canvas"),z=Math.min(1,900/Math.max(i.naturalWidth,i.naturalHeight));c.width=Math.max(1,Math.round(i.naturalWidth*z));c.height=Math.max(1,Math.round(i.naturalHeight*z));c.getContext("2d").drawImage(i,0,0,c.width,c.height);
+for(var q=.8;q>.2;q-=.12){var u=c.toDataURL("image/jpeg",q);if(u.length<150000)return u}}catch(e){console.warn("Training photo skipped",e)}return null}
+function trRing(got,all){var d=trEl("div","tr-ring"+(got===all?" full":""),trEl("b",null,got===all?"✓":got+"/"+all),trEl("small",null,got===all?"done":"sets"));d.style.setProperty("--p",got/all*100+"%");d.setAttribute("role","img");d.setAttribute("aria-label",got+" of "+all+" sets done");return d}
+function trTrack(a,b){var d=trEl("div","tr-track"),lo=b==null?0:Math.min(a,b),hi=b==null?a:Math.max(a,b);d.setAttribute("aria-hidden","true");if(b!=null){var base=trEl("i","base");base.style.width=lo+"%";d.appendChild(base)}var i=trEl("i",b!=null&&b<a?"down":"");i.style.left=lo+"%";i.style.width=hi-lo+"%";d.appendChild(i);return d}
+function trWeek(){var set={},today=trDate(),dow=(new Date().getDay()+6)%7,ol=trEl("ol","tr-week");(TR.list||[]).forEach(function(t){(t.trained_on||[]).forEach(function(d){set[d]=1})});
+["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].forEach(function(n,i){var d=trShift(today,i-dow),li=trEl("li",(set[d]?"on":"")+(d===today?" today":""),trEl("i",null,set[d]?"✓":""),trEl("span",null,n.slice(0,1)));li.setAttribute("aria-label",n+(set[d]?", trained":"")+(d===today?", today":""));ol.appendChild(li)});return {el:ol,today:!!set[today]}}
+
+async function loadTrain(){var user=authUser;
+if(!user){TR.list=null;TR.open=null;drawTrain();return}
+if(!TR.list)drawTrain();
+if(trSaving)return;
+try{var data=await apiTask({task:"train_list"});if(authUser!==user||trSaving)return;TR.list=Array.isArray(data.trainings)?data.trainings:[];TR.error=""}
+catch(e){if(authUser!==user)return;TR.error=cleanErr(e&&e.message||"Could not load your training.")}
+drawTrain()}
+function trainAuthChanged(){if(TR.user!==(authUser&&authUser.uid)){TR.user=authUser&&authUser.uid;TR.list=null;TR.open=null;TR.day=null;retest=null;trPics={};trNote()}if(!$("v-train").classList.contains("hide"))loadTrain()}
+function openTraining(id){TR.open=id;TR.day=null;drawTrain();scrollTo({top:0})}
+
+// Every tap saves. Taps made during a save go out together right after it.
+var trSaving=false,trDirty={};
+async function trSave(){if(trSaving)return;trSaving=true;var user=authUser,id;
+try{while((id=Object.keys(trDirty)[0])&&authUser===user){delete trDirty[id];var t=trFind(id);if(!t)continue;
+try{var data=await apiTask({task:"train_save",trainingId:id,progress:t.progress,today:trDate()});if(authUser!==user)break;if(!trDirty[id]&&trFind(id))trPut(data.training);TR.error=""}
+catch(e){if(authUser!==user)break;if(!trFind(id))continue;trDirty[id]=1;TR.error="Couldn’t save your last tap. "+cleanErr(e&&e.message||"");break}}}
+finally{trSaving=false}
+if(authUser!==user){trDirty={};return}
+if(!$("v-train").classList.contains("hide"))drawTrain(true)}
+function trToggle(t,day,drill,set){var row=t.progress[day][drill],was=trFull(t,day),old=t.done_on[day];row[set]=!row[set];var now=trFull(t,day),today=trDate();
+t.done_on[day]=now?old||today:null;t.trained_on=t.trained_on||[];
+if(t.done_on.indexOf(today)>-1){if(t.trained_on.indexOf(today)<0)t.trained_on.push(today)}else if(old===today)t.trained_on=t.trained_on.filter(function(d){return d!==today});
+TR.day=day;trDirty[t.id]=1;drawTrain(true);trSave();
+if(!was&&now){var box=document.querySelector(".tr-done");if(box)box.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}}
+addEventListener("beforeunload",function(e){if(trSaving||Object.keys(trDirty).length)e.preventDefault()});
+
+function drawTrain(keep){var v=$("tr-view"),t=TR.open&&trFind(TR.open),f=keep&&document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:null;
+v.textContent="";$("tr-back").classList.toggle("hide",!t);$("v-train").classList.toggle("tr-in",!!t);
+if(!authUser){var st=trEl("p","tr-note");st.id="tr-signin-status";st.setAttribute("role","status");
+v.appendChild(trEl("section","card tr-head tr-intro",trPhoto(),trEl("div","tr-headtext",trEl("h2",null,"Sign in to train"),trEl("p",null,authReady||authFailed?"Your plans, progress and streak are kept with your Google account.":"Checking your account…"),trEl("div","tr-row",trBtn("btn","Sign in with Google",function(){googleSignIn(st)})),st)));return}
+if(TR.error){v.appendChild(trEl("section","card tr-panel",trEl("p",null,TR.error),trEl("div","tr-row",trBtn("btn","Try again",function(){TR.error="";if(Object.keys(trDirty).length){drawTrain();trSave()}else loadTrain()}))));if(!TR.list)return;v.appendChild(trEl("div","tr-note"))}
+if(!TR.list){v.appendChild(trEl("p","tr-note","Loading your training…"));return}
+v.appendChild(t?(t.status==="finished"?trResult(t):trPlan(t)):trHome());
+if(f){var b=v.querySelector('[data-k="'+f+'"]');if(b)b.focus({preventScroll:true})}}
+
+function trHome(){var box=trEl("div"),act=TR.list.filter(function(t){return t.status==="active"}),fin=TR.list.filter(function(t){return t.status==="finished"});
+if(!TR.list.length){box.appendChild(trEl("section","card tr-head tr-intro",trPhoto(),trEl("div","tr-headtext",trEl("h2",null,"No training yet"),trEl("p",null,"Analyze a video, build your practice plan, then tap Start training."),trEl("div","tr-row",trBtn("btn","Analyze a video",function(){tab("analyze")})))));return box}
+var wk=trWeek(),st=trStreak();
+box.appendChild(trEl("section","card tr-sum",trEl("div","tr-streak",trEl("b",null,st),trEl("span",null,trEl("strong",null,"day streak"),trEl("small",null,wk.today?"You trained today.":st?"Train today to keep it.":"Train today to start one."))),wk.el,trEl("div","tr-counts",trEl("div",null,trEl("b",null,act.length),"in progress"),trEl("div",null,trEl("b",null,fin.length),"finished"))));
+function rank(t){var n=trNext(t),c=trCurrent(t),f=trFlat(t,c);return n<0?2:f.some(Boolean)?0:trToday(t)?3:1}
+act=act.map(function(t,i){return {t:t,r:rank(t),i:-i}}).sort(function(a,b){return a.r-b.r||a.i-b.i}).map(function(x){return x.t});
+if(act.length)box.appendChild(trCard(act[0],true));
+box.appendChild(trEl("h2","tr-sec",act.length>1?"Also in progress":"Start another"));var g=trEl("div","tr-plans"+(act.length<2?" one":""));act.slice(1).forEach(function(t){g.appendChild(trCard(t))});
+g.appendChild(trAttr(trBtn("card tr-plan tr-add","",function(){tab("analyze")}),[trEl("i",null,"+"),trEl("h3",null,"New training"),trEl("p",null,"Analyze another skill to get a plan for it.")]));box.appendChild(g);
+if(fin.length){box.appendChild(trEl("h2","tr-sec","Finished"));var l=trEl("section","card tr-list");fin.forEach(function(t){var d=new Date(t.finished_at);l.appendChild(trEl("div","tr-wrap",trAttr(trBtn("tr-past","",function(){openTraining(t.id)}),[trEl("span",null,trEl("b",null,t.skill),trEl("small",null,t.sport+(isNaN(d)?"":", finished "+d.toLocaleDateString()))),trEl("span","tr-gain",t.start_score==null?"":t.start_score+" → ",trEl("b",null,t.result?t.result.score:"—"))]),trTrash(t)))});box.appendChild(l)}
+return box}
+function trCard(t,big){var n=trNext(t),c=trCurrent(t),begun=trFlat(t,c).some(Boolean),dots=trEl("div","tr-dots");
+t.progress.forEach(function(_,i){dots.appendChild(trEl("i",trFull(t,i)?"on":i===n?"at":""))});dots.setAttribute("role","img");dots.setAttribute("aria-label",t.progress.filter(function(_,i){return trFull(t,i)}).length+" of "+t.progress.length+" days done");
+return trEl("div","tr-wrap",trAttr(trBtn("card tr-plan"+(big?" tr-hero":""),"",function(){openTraining(t.id)}),[trPhoto(t),trEl("small",null,(big&&n>-1?"Up next: ":"")+t.sport),trEl("h3",null,t.skill),trEl("p",null,n<0?"Got better? Analyze again to see.":t.plan.days[c].title),dots,trEl("span","tr-go",n<0?"Analyze":begun?"Day "+(c+1)+", continue":"Start, Day "+(c+1))]),trTrash(t))}
+function trHead(t,more){return trEl("header","card tr-head",trPhoto(t),trEl("div","tr-headtext",trEl("small",null,t.sport),trEl("h1",null,t.skill),more))}
+function trAttr(node,kids){node.textContent="";kids.forEach(function(k){node.appendChild(k)});return node}
+
+function trPlan(t){var box=trEl("div"),n=trNext(t),day=TR.day==null?trCurrent(t):TR.day,ol=trEl("ol","tr-days"),d=t.plan.days[day],all=trFlat(t,day),got=all.filter(Boolean).length,done=got===all.length,total=t.plan.days.length;
+t.plan.days.forEach(function(x,i){var k=trFull(t,i),b=trBtn("","",function(){TR.day=i;drawTrain(true)});b.disabled=n>-1&&i>n;b.dataset.k="d"+i;b.setAttribute("aria-label","Day "+(i+1)+", "+(x.focus||x.title)+(k?", done":""));trAttr(b,[trEl("i",null,k?"✓":i+1),document.createTextNode(x.focus||"Day "+(i+1))]);var li=trEl("li",(k?"done":i===n?"now":"")+(i===day?" view":""),b);if(i===day)b.setAttribute("aria-current","step");ol.appendChild(li)});box.appendChild(trHead(t,trEl("p",null,n<0?"All "+total+" days done.":"Tap each set when you finish it.")));box.appendChild(ol);
+if(n<0&&TR.day==null){box.appendChild(trEl("section","card tr-panel",trEl("h2",null,"Got better?"),trEl("p",null,"Analyze again to see."),trEl("div","tr-row",trBtn("btn","Analyze",function(){trAnalyze(t)}),trBtn("btn ghost","Repeat the plan",function(){t.progress=t.progress.map(function(a){return a.map(function(b){return b.map(function(){return false})})});t.done_on=t.done_on.map(function(){return null});trDirty[t.id]=1;drawTrain();trSave()})))); box.appendChild(trRemove(t));return box}
+var c=trEl("section","card",trEl("div","tr-dayhead",trEl("div",null,trEl("h2",null,"Day "+(day+1)+": "+d.title),trEl("p",null,d.why)),trRing(got,all.length)));
+d.drills.forEach(function(k,i){var s=t.progress[day][i],ok=s.every(Boolean),w=trEl("div","tr-sets");s.forEach(function(v,j){var label=(k.sets>1?"Set "+(j+1)+(k.reps?" · ":""):"")+(k.reps||(k.sets>1?"":"Done")),b=trBtn("",(v?"✓ ":"")+label,function(){trToggle(t,day,i,j)});b.setAttribute("aria-pressed",String(v));b.setAttribute("aria-label",k.name+", "+label);b.dataset.k="s"+day+"-"+i+"-"+j;w.appendChild(b)});c.appendChild(trEl("div","tr-drill"+(ok?" ok":""),trEl("i","tr-num",ok?"✓":i+1),trEl("div",null,trEl("h3",null,k.name),trEl("p",null,k.how),w)))});
+if(done){var last=n<0,others=TR.list.filter(function(o){return o!==t&&o.status==="active"&&trNext(o)>-1&&!trToday(o)}).length;
+c.appendChild(trEl("div","tr-done",trEl("h3",null,"Day "+(day+1)+" done!"),trEl("p",null,last?"That was the last one. Nice work.":"Come back tomorrow for Day "+(n+1)+", or start it now."+(others?" You have "+others+" more to train today.":"")),trEl("div","tr-row",last?trBtn("btn","Finish the plan",function(){openTraining(t.id)}):trBtn("btn","All training",function(){openTraining(null)}),!last&&trBtn("btn ghost","Start, Day "+(n+1),function(){TR.day=n;drawTrain();scrollTo({top:0})}))))}
+var side=trEl("aside","tr-side");
+if((t.fixes||[]).length){var ul=trEl("ul","tr-fixes");t.fixes.forEach(function(x,i){ul.appendChild(trEl("li",null,x,t.plan.days.some(function(p,j){return p.fix===i+1&&trFull(t,j)})&&trEl("span",null,"Practiced")))});side.appendChild(trEl("section","card",trEl("h2",null,"What you’re fixing"),ul))}
+side.appendChild(trEl("section","card",trEl("h2",null,t.result?"Your score":"Starting score"),trEl("div","tr-big",t.start_score==null?"—":t.start_score,t.result&&" → ",t.result&&trEl("span",null,t.result.score)),t.start_score!=null&&trTrack(t.start_score,t.result?t.result.score:null),trEl("p",null,"Got better? Analyze again to see."),trBtn("btn ghost","Analyze",function(){trAnalyze(t)})));
+box.appendChild(trEl("div","tr-cols",c,side));box.appendChild(trEl("p","tr-tip",t.plan.tip||"Rest if anything hurts, and check with a coach."));box.appendChild(trRemove(t));return box}
+
+function trChange(a,b){var n=b-a;return n>0?"You went up "+trCount(n,"point"):n<0?"Down "+trCount(-n,"point")+" this time":"Same score as before"}
+function trVs(a,b){return trEl("div","tr-vs",trEl("div",null,trEl("b",null,a),"Before"),trEl("span",null,"→"),trEl("div",null,trEl("b",null,b),"Now"))}
+function trItems(list){var ul=trEl("ul","tr-fixes");list.forEach(function(x){ul.appendChild(trEl("li",null,x))});return ul}
+function trResult(t){var box=trEl("div"),r=t.result||{};
+box.appendChild(trHead(t));box.appendChild(trEl("section","card tr-panel",trEl("h2",null,t.start_score==null?"Plan finished":trChange(t.start_score,r.score)),t.start_score!=null&&trVs(t.start_score,r.score),t.start_score!=null&&trTrack(t.start_score,r.score),trEl("p",null,"Scores are AI estimates, so a new angle or clip can move them a little."),trEl("div","tr-row",trBtn("btn","Analyze again",function(){trAnalyze(t,true)}))));
+var two=trEl("div","tr-two");if((t.fixes||[]).length)two.appendChild(trEl("section","card",trEl("h2",null,"What you worked on"),trItems(t.fixes)));if((r.next||[]).length)two.appendChild(trEl("section","card",trEl("h2",null,"What to fix next"),trItems(r.next)));if(two.children.length)box.appendChild(two);box.appendChild(trRemove(t));return box}
+async function trDelete(t,btn){if(!confirm("Delete your "+t.skill+" training? Its progress and streak days will be gone for good."))return;btn.disabled=true;var user=authUser;
+try{await apiTask({task:"train_delete",trainingId:t.id});if(authUser!==user)return;delete trDirty[t.id];TR.list=TR.list.filter(function(x){return x.id!==t.id});TR.error="";if(retest&&retest.id===t.id){retest=null;trNote()}openTraining(null)}
+catch(e){if(authUser!==user)return;TR.error=cleanErr(e&&e.message||"Could not delete this training.");drawTrain();scrollTo({top:0})}}
+function trTrash(t){var b=trBtn("tr-trash","",function(){trDelete(t,b)});b.title="Delete training";b.setAttribute("aria-label","Delete "+t.skill+" training");
+b.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg>';return b}
+function trRemove(t){var b=trBtn("btn ghost tr-remove","Delete this training",function(){trDelete(t,b)});return b}
+
+// Open Analyze with the same sport and skill, and link the next result to this plan.
+function trNote(){var n=$("retest-note");var on=retest&&retest.sport===sport&&retest.focus===$("focus").value.trim();n.classList.toggle("hide",!on);n.textContent=on?"This will be compared to your "+retest.skill+" training. Use the same angle as last time if you can.":""}
+function trAnalyze(t,fresh){tab("analyze");var m=SP.filter(function(x){return x.n===t.sport})[0];choose(t.sport,m?m.s:GEN);$("focus").value=t.focus||t.skill;[].forEach.call($("sugg").children,function(b){b.setAttribute("aria-pressed",b.textContent===$("focus").value)});retest=fresh?null:{id:t.id,sport:t.sport,skill:t.skill,focus:$("focus").value.trim()};trNote();upd()}
+async function trCompare(run,reservationId){if(!run||!authUser)return;
+try{var data=await apiTask({task:"train_compare",trainingId:run.id,reservationId:reservationId}),t=data.training;trPut(t);retest=null;trNote();
+var c=trEl("section","card tr-out",trEl("h2",null,t.start_score==null?"Added to your training":trChange(t.start_score,t.result.score)),t.start_score!=null&&trVs(t.start_score,t.result.score),trBtn("btn","See it in Train",function(){tab("train");openTraining(t.id)}));$("out").insertBefore(c,$("out").firstChild)}
+catch(e){$("out").insertBefore(trEl("p","tr-start-status","Your analysis is saved, but it couldn’t be added to your training. "+cleanErr(e&&e.message||"")),$("out").firstChild)}}
+
+// "Start training" button under a freshly built plan.
+function trPlanDays(r){(r.days||[]).forEach(function(d){(d.drills||[]).forEach(function(k){var m=/^\s*(\d+)\s*(?:sets?\s*(?:of|x|×)|x|×)\s*(.+)$/i.exec(k.reps||"");if(m){k.sets=k.sets>1?k.sets:+m[1];k.reps=/^\d+$/.test(m[2].trim())?m[2].trim()+" reps":m[2].trim()}k.sets=Math.min(5,Math.max(1,Math.round(+k.sets)||1))})});return r}
+function trReps(k){return (k.sets>1?k.sets+(k.reps?" sets of ":" sets"):"")+(k.reps||"")}
+function trStartButton(r,L){var st=trEl("p","tr-start-status"),id=null;st.setAttribute("role","status");
+var b=trBtn("btn tr-start","Start training",async function(){if(id){tab("train");openTraining(id);return}
+if(!authUser){st.textContent="Sign in with Google to save your training.";await googleSignIn(st);if(!authUser)st.textContent=st.textContent||"Signed in. Tap Start training again.";return}
+b.disabled=true;b.textContent="Starting…";st.textContent="";
+try{var action=String(L.r.action||"").trim(),skill=action&&action.length<=40?action:L.focus||action.slice(0,40)||L.sport;
+var pic=await trFrame(L),data=await apiTask({task:"train_start",photo:pic,sport:L.sport,skill:skill.charAt(0).toUpperCase()+skill.slice(1),focus:L.focus||"",score:Math.round(+L.r.score),fixes:(L.r.fixes||[]).map(function(x){return x.area}),plan:r});
+if(TR.list)trPut(data.training);id=data.training.id;if(pic)trPics[id]=pic;b.textContent="Open in Train";b.disabled=false;tab("train");openTraining(id)}
+catch(e){st.textContent=cleanErr(e&&e.message||"Could not start training. Please try again.");b.textContent="Start training";b.disabled=false}});
+var w=trEl("div",null,b,trEl("p","tr-start-note","Saves your plan and one picture from your clip to your account."),st);w.style.textAlign="center";return w}
+var trOldUpd=upd;upd=function(){trOldUpd();trNote()};
+$("tr-back").onclick=function(){openTraining(null)};
 </script>
 <script id="tab-bubble-script">
 (function(){
