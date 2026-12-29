@@ -19,7 +19,7 @@ export default async (request) => {
     return json({ error: "Supabase is not configured in Netlify." }, 500);
   }
 
-  if (!["status", "reserve", "analyze", "plan", "feedback", "cancel", "finalize", "history", "delete",
+  if (!["status", "reserve", "moment", "analyze", "plan", "feedback", "cancel", "finalize", "history", "delete",
         "train_list", "train_start", "train_save", "train_compare", "train_photo", "train_delete"].includes(task)) {
     return json({ error: "Unknown task." }, 400);
   }
@@ -607,29 +607,49 @@ export default async (request) => {
 
   const parts = [{ text: prompt.slice(0, 18000) }];
 
-  if (task === "analyze") {
-    parts.push({ text:
-      "PRIORITY RULES (these override earlier ranking instructions). After identifying the exact action, fill keyComponents with its technique components, ordered from most to least important for performing that action well (propulsion, power, accuracy, balance or whatever decides success in this sport). " +
-      "Judge this for the specific action and variation, not the sport in general. For each fix, set componentImportance to primary (a main driver of success), secondary (clearly helps) or supporting (refinement), consistent with keyComponents. " +
-      "Set faultSize to major, moderate or minor according to how far the visible technique is from sound form. Importance describes the body part or phase for this action, not how easy the fault is to see. " +
-      "Check the primary components first, but never report a fault without clear visible evidence. " +
-      "COVERAGE RULES. Before writing fixes, fill componentReview with 5 to 8 separate checks covering the key components plus stance and base, posture, head and eyes, arms and hands, hips and trunk, legs and feet, timing, balance and finish where they apply to this action. " +
-      "For each check, look across all frames, name the clearest frame, and set status to sound, fault or not_visible. A small but visible departure from good form counts as a fault. " +
-      "Then write one fix for every check marked fault, and add the next most useful refinements until you have 3 to 5. Most clips from developing athletes have 3 to 5 things worth improving, so do not stop at the most obvious one. Include moderate and minor refinements as well as major faults, and rate their faultSize honestly. " +
-      "Medium confidence is acceptable when the evidence is visible in the frame. Keep each fix distinct: do not split one problem into several or repeat it in different words. " +
-      "Use confidence honestly: high or medium only for something you can actually see in the frame, and low for anything you are unsure of or adding only to fill the list. Low-confidence entries are only used as a backup and are labelled as unsure, so never raise the confidence of one. " +
-      "Always return at least 3 different fixes and at most 5. Give 4 or 5 whenever the frames support it. If the technique is strong, use small refinements that would make it even better. " +
-      "Earlier instructions to return fewer fixes do not apply; use low confidence instead. " +
-      "Keep each text field to one or two short sentences. " +
-      "FRAME RULES. " +
-      (framesStamped === true
-        ? "Each image has its frame number printed in a black box in the top-left corner, such as F7. That printed number is the only correct frame number. The box is a label, not part of the scene. "
-        : "The frame number is the one in the text label directly before each image. ") +
-      "For each fix, describe the fault first, then list in candidateFrames every frame where it is visible, then set frame to the single one that shows it most clearly: the affected body part unobstructed, in focus, and at the moment in the movement when the fault happens. " +
-      "Look at that exact image again before answering. The evidence, timestamp, x and y must all describe that same image. Do not default to the first or middle frame, and do not reuse one frame for several fixes unless it really is the clearest for each. " +
-      "In phases, include exactly one entry for every frame, in increasing order. Describe only what the athlete is doing in that image, in one plain sentence of at most 20 words, and say what changed from the frame before instead of repeating the same description."
-    });
+  // One consistent set of rules. If the page sends older wording, these win.
+  const ANALYST_RULES = [
+    "You are an experienced coach reviewing one athlete's technique from still frames of a single video clip. Your feedback must be true for THIS athlete in THESE images. If any other text conflicts with these rules, follow these rules.",
+    "",
+    "HOW TO WORK, in this order:",
+    "1. Pick the athlete performing the skill and stay with that person in every frame. Note the camera angle and what it hides.",
+    "2. Name the exact action, as specifically as the frames support. The sport and focus the user chose are strong hints, but describe what is really there.",
+    "3. List keyComponents: the technique points that decide success in this exact action, most important first.",
+    "4. phases: exactly one entry per frame, in order. Say in at most 18 words where the key body parts are in that image. Describe only; do not judge yet.",
+    "5. componentReview: 5 to 8 checks, primary components first. Compare what you described with sound technique for this action at this moment of the movement. Mark each sound, fault or not_visible.",
+    "6. fixes: write up only faults you found in step 5, then smaller refinements that are still visible.",
+    "7. strengths, then rubric, then summary, all based on what you wrote above.",
+    "",
+    "WHAT COUNTS AS A FAULT",
+    "- Judge a position only at the moment it matters. A bent arm during the wind-up is not a fault if it is straight at contact.",
+    "- Before you report a fault, look at that image again and ask what a doubtful coach would say: normal style, normal for this phase, or just the camera angle? If one of those fits better, do not report it.",
+    "- Never report what is hidden, cut off, blurred or outside the picture. A side view cannot show knees caving in; a front view cannot show forward lean well.",
+    "- Joint angles in the frame labels are rough 2D computer estimates. Use them as a hint and trust the image when they disagree. Never quote an angle, speed or distance.",
+    "- Ignore body shape, clothing, background and video quality.",
+    "",
+    "FIXES",
+    "- Give 4 or 5 when the frames support it, never fewer than 3 and never more than 6. Each must be a different problem, not the same one reworded or its side effect.",
+    "- Set confidence honestly. high: plainly visible. medium: visible, but the angle or timing leaves some doubt. low: a guess or a general refinement. Never raise confidence to fill the list.",
+    "- componentImportance: primary, secondary or supporting for this action. faultSize: major, moderate or minor for this athlete.",
+    "- frame: the one image that shows the fault best. Its number is printed in the black box in the top-left corner, or in the label just before the image. candidateFrames: every frame that shows it.",
+    "- evidence: what is visible in that image, naming the body part, its position and the moment. Good: 'At foot plant the left knee is almost straight and the hips are behind the foot.' Bad: 'Poor knee bend.'",
+    "- issue: the fault and what it costs the athlete, in one plain sentence a 12-year-old understands.",
+    "- fix: one cue the athlete can feel and use on the next try. Good: 'Land with your knee soft, like stepping onto thin ice.' Bad: 'Improve your knee bend.'",
+    "- drill: one simple, safe drill for exactly this fault, with reps or time.",
+    "- criterion: the technique principle you judged against, in a few words.",
+    "- bodyPart: the joint or region, using the athlete's own left and right. When the athlete faces the camera, their left is on the right side of the image.",
+    "- box_2d: a tight box around only that body part in the chosen frame, as [ymin, xmin, ymax, xmax] on a 0-1000 scale. Use null if you cannot place it.",
+    "",
+    "RUBRIC, 0 to 100 for each of setup, execution, control and finish, or null when it is not visible. Use the full scale and match your findings:",
+    "90-100 elite, only tiny refinements. 75-89 advanced, minor faults. 60-74 solid, one or two clear faults. 40-59 developing, a major fault or several moderate ones. 0-39 beginner, the basic pattern is missing.",
+    "Do not drift to the middle, and do not be kinder or harsher because of age.",
+    "",
+    "ASSESSABLE: false only if no athlete is performing a skill, the clip clearly shows a different sport from the chosen one, or the athlete cannot be made out in nearly every frame. Then say why in problem, in one friendly sentence with what to film instead. An imperfect clip is still assessable.",
+    "",
+    "STYLE: speak to the athlete as 'you', in short everyday sentences. Be direct and encouraging. Summary: two sentences, first the biggest thing helping them, then the one change that matters most."
+  ].join("\n");
 
+  if (task === "analyze") {
     if (
       !Array.isArray(images) ||
       images.length < 1 ||
@@ -664,7 +684,7 @@ export default async (request) => {
       const data = image.slice(image.indexOf(",") + 1);
 
       const note = typeof frameNotes?.[i] === "string" ? frameNotes[i].slice(0, 300) : "";
-      parts.push({ text: `Frame ${i + 1} at ${frameTimes[i]} seconds${note ? ". " + note : ""}` });
+      parts.push({ text: `Frame ${i + 1} at ${frameTimes[i]} seconds${note ? ". " + note : ""}` + (framesStamped === true ? ` (printed on the image as F${i + 1})` : "") });
       parts.push({
         inlineData: {
           mimeType: "image/jpeg",
@@ -708,365 +728,300 @@ export default async (request) => {
     }
   }
 
-  try {
-    // Retry only overload responses; preserve the same analysis reservation.
-    const primary = "gemini-3.5-flash-lite";
+  // Total time for the AI. Netlify stops a function at 60 seconds.
+  const seconds = Number(process.env.ANALYSIS_SECONDS);
+  const deadline = Date.now() + (seconds >= 15 && seconds <= 55 ? seconds : 50) * 1000;
+  const timeLeft = () => deadline - Date.now();
 
-    const fallback =
-      process.env.GEMINI_FALLBACK_MODEL ||
-      "gemini-3-flash-preview";
+  const lite = "gemini-3.5-flash-lite";
+  const strong = process.env.GEMINI_MODEL || "gemini-4-hydrogen";
+  const backup = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.6-flash";
 
-    const models = [primary, primary, fallback];
-    const deadline = Date.now() + 25000;
-
-    let upstream;
-    let analysisSchema;
-
-    for (let attempt = 0; attempt < models.length; attempt++) {
-      const model = models[attempt];
-
-      if (attempt > 0) {
-        if (Date.now() + 3000 >= deadline) break;
-
-        await new Promise(resolve =>
-          setTimeout(resolve, attempt === 1 ? 2000 : 500)
-        );
+  async function callGemini({ model, contents, schema, level, ms }) {
+    const response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(model) + ":generateContent",
+      {
+        method: "POST",
+        signal: AbortSignal.timeout(Math.max(1000, ms)),
+        headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(task === "analyze" ? { systemInstruction: { parts: [{ text: ANALYST_RULES }] } } : {}),
+          contents: [{ role: "user", parts: contents }],
+          generationConfig: {
+            thinkingConfig: { thinkingLevel: level },
+            // Thinking counts toward this limit, so a low cap cuts answers off.
+            maxOutputTokens: 32768,
+            responseMimeType: "application/json",
+            ...(schema ? { responseSchema: schema } : {})
+          }
+        })
       }
+    );
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      const error = Error(model + " returned " + response.status + ": " + String(data?.error?.message || "").slice(0, 300));
+      error.status = response.status;
+      throw error;
+    }
+    const text = (data?.candidates?.[0]?.content?.parts || [])
+      .filter((part) => !part.thought).map((part) => part.text || "").join("").trim();
+    let value = null;
+    try { value = JSON.parse(text); } catch { /* handled below */ }
+    if (!value || typeof value !== "object" || Array.isArray(value) || !Object.keys(value).length) {
+      throw Error(model + " gave an unreadable answer: " +
+        (data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || "unknown"));
+    }
+    return value;
+  }
 
-      const remaining = deadline - Date.now();
+  const text = { type: "STRING" };
+  const choice = (...values) => ({ type: "STRING", enum: values });
+  const box = { type: "ARRAY", nullable: true, minItems: 4, maxItems: 4, items: { type: "INTEGER" } };
+  const object = (properties, extra = {}) => ({
+    type: "OBJECT", propertyOrdering: Object.keys(properties),
+    required: Object.keys(properties), properties, ...extra
+  });
+  const grade = { type: "NUMBER", nullable: true };
 
-      if (remaining <= 0) break;
+  // Quick first step: find the moment that matters, so the 12 frames are taken around it.
+  if (task === "moment") {
+    const sheets = Array.isArray(images) ? images : [];
+    const tiles = Number(body.tiles);
+    if (!sheets.length || sheets.length > 2 || !Number.isInteger(tiles) || tiles < 4 || tiles > 24 ||
+        !sheets.every((s) => typeof s === "string" && s.length <= 700000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s))) {
+      return respond({ error: "Invalid preview." }, 400);
+    }
+    try {
+      // Only for people who still have an analysis left.
+      if (isGuest && await guestAnalysisUsed()) return respond({ error: GUEST_LIMIT_MESSAGE, guestLimit: true }, 403);
+      const usage = await rpc("athlescan_v2_status", { p_user_id: userId });
+      if (!(usage?.remaining > 0)) return respond({ error: "No analyses left right now." }, 403);
 
-      try {
-        const response = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/" +
-          encodeURIComponent(model) +
-          ":generateContent",
-          {
-            method: "POST",
-            signal: AbortSignal.timeout(remaining),
-            headers: {
-              "x-goog-api-key": apiKey,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              contents: [
-                {
-                  role: "user",
-                  parts
-                }
-              ],
-              generationConfig: {
-                thinkingConfig: {
-                  thinkingLevel: task === "analyze" ? "MEDIUM" : "LOW"
-                },
-                maxOutputTokens: task === "plan" ? 4096 : 8192,
-                responseMimeType: "application/json",
-...(task === "analyze" ? {
-  responseSchema: analysisSchema = {
-    type: "OBJECT",
-    propertyOrdering: [
-      "instrument", "action", "keyComponents", "summary", "score",
-      "rubric", "strengths", "phases", "componentReview", "fixes"
-    ],
-    required: [
-      "keyComponents", "componentReview",
-      "instrument", "action", "summary", "score",
-      "rubric", "strengths", "phases", "fixes"
-    ],
-    properties: {
-      instrument: { type: "STRING" },
-      action: { type: "STRING" },
-      keyComponents: { type: "ARRAY", items: { type: "STRING" } },
-      summary: { type: "STRING" },
-      score: { type: "NUMBER" },
-      rubric: {
-        type: "OBJECT",
-        required: ["setup", "execution", "control", "finish"],
-        properties: {
-          setup: { type: "NUMBER" },
-          execution: { type: "NUMBER" },
-          control: { type: "NUMBER" },
-          finish: { type: "NUMBER" }
-        }
-      },
-      strengths: {
-        type: "ARRAY",
-        items: { type: "STRING" }
-      },
-      phases: {
-        type: "ARRAY",
-        minItems: Array.isArray(images) ? images.length : 1,
-        items: {
-          type: "OBJECT",
-          required: [
-            "frame", "phase", "observation", "confidence"
-          ],
-          properties: {
-            frame: { type: "INTEGER" },
-            phase: { type: "STRING" },
-            observation: { type: "STRING" },
-            confidence: { type: "STRING" }
+      const clean = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+      const answer = await callGemini({
+        model: lite, level: "LOW", ms: 8500,
+        schema: object({ athlete: text, story: text, keyMoment: text, tile: { type: "INTEGER" }, sure: { type: "BOOLEAN" } }),
+        contents: [
+          ...sheets.map((s) => ({ inlineData: { mimeType: "image/jpeg", data: s.slice(s.indexOf(",") + 1) } })),
+          { text:
+            `This is one video cut into ${tiles} small pictures in time order, left to right, then top to bottom. Each has its number in the corner.\n` +
+            `Sport: ${clean(sport, 100)}. Skill the athlete wants checked: ${clean(body.focus, 200) || "the main skill"}.\n` +
+            "Find the picture closest to the key moment of that skill: ball contact, release, takeoff, landing, the deepest or most stretched position, or whatever decides it. " +
+            "Do not pick walking up, getting ready, standing around, or celebrating. The athlete may be small or far away at the key moment, so look closely. " +
+            "If the skill repeats, pick the clearest single repetition. If it is continuous, like swimming or running, pick a clear moment in the middle.\n" +
+            "athlete: who is performing. story: what happens across the pictures, in at most 40 words. keyMoment: what you are looking for. tile: its number. sure: false if the skill never happens in these pictures."
           }
-        }
-      },
-      componentReview: {
-        type: "ARRAY",
-        minItems: 6,
-        maxItems: 8,
-        items: {
-          type: "OBJECT",
-          propertyOrdering: ["component", "frame", "observation", "status"],
-          required: ["component", "frame", "observation", "status"],
-          properties: {
-            component: { type: "STRING" },
-            frame: { type: "INTEGER" },
-            observation: { type: "STRING" },
-            status: { type: "STRING", enum: ["sound", "fault", "not_visible"] }
-          }
-        }
-      },
-      fixes: {
-        type: "ARRAY",
-        minItems: 3,
-        maxItems: 5,
-        items: {
-          type: "OBJECT",
-          // Describe the fault first and choose its frame afterwards.
-          propertyOrdering: [
-            "area", "issue", "evidence", "bodyPart", "candidateFrames",
-            "frame", "timestamp", "visibility", "x", "y",
-            "criterion", "fix", "drill", "componentImportance",
-            "faultSize", "severity", "confidence"
-          ],
-          required: [
-            "candidateFrames",
-            "frame", "timestamp", "evidence",
-            "visibility", "x", "y", "area",
-            "issue", "criterion", "fix", "drill", "bodyPart", "componentImportance", "faultSize",
-            "severity", "confidence"
-          ],
-          properties: {
-            candidateFrames: { type: "ARRAY", items: { type: "INTEGER" } },
-            frame: { type: "INTEGER" },
-            timestamp: { type: "STRING" },
-            evidence: { type: "STRING" },
-            visibility: { type: "STRING", enum: ["clear", "uncertain"] },
-            x: {
-              type: "NUMBER",
-              nullable: true,
-              minimum: 0,
-              maximum: 1
-            },
-            y: {
-              type: "NUMBER",
-              nullable: true,
-              minimum: 0,
-              maximum: 1
-            },
-            area: { type: "STRING" },
-            bodyPart: {
-              type: "STRING",
-              enum: ["head", "left_shoulder", "right_shoulder", "left_elbow", "right_elbow",
-                "left_wrist", "right_wrist", "left_hip", "right_hip", "hips", "torso",
-                "left_knee", "right_knee", "left_ankle", "right_ankle",
-                "left_foot", "right_foot", "other"]
-            },
-            issue: { type: "STRING" },
-            criterion: { type: "STRING" },
-            fix: { type: "STRING" },
-            drill: { type: "STRING" },
-            componentImportance: { type: "STRING", enum: ["primary", "secondary", "supporting"] },
-            faultSize: { type: "STRING", enum: ["major", "moderate", "minor"] },
-            severity: { type: "STRING", enum: ["high", "medium", "low"] },
-            confidence: { type: "STRING", enum: ["high", "medium", "low"] }
-          }
-        }
-      }
+        ]
+      });
+      const good = answer.sure !== false && Number.isInteger(answer.tile) && answer.tile >= 1 && answer.tile <= tiles;
+      console.info("[AthleScan moment]", JSON.stringify(answer).slice(0, 500));
+      return respond({ tile: good ? answer.tile : null });
+    } catch (error) {
+      console.warn("Moment search failed:", error.message);
+      return respond({ tile: null });
     }
   }
-} : {})
-              }
-            })
-          }
-        );
 
-        // Preserve the original overload error if the fallback is unavailable
-        // or not enabled for this API key.
-        if (
-          attempt === 2 &&
-          !response.ok &&
-          upstream?.status === 503
-        ) {
-          console.warn(
-            "Gemini fallback failed:",
-            model,
-            response.status
-          );
+  const fixesSchema = {
+    type: "ARRAY",
+    maxItems: 6,
+    items: object({
+      area: text,
+      bodyPart: choice("head", "left_shoulder", "right_shoulder", "left_elbow", "right_elbow",
+        "left_wrist", "right_wrist", "left_hip", "right_hip", "hips", "torso",
+        "left_knee", "right_knee", "left_ankle", "right_ankle",
+        "left_foot", "right_foot", "other"),
+      candidateFrames: { type: "ARRAY", items: { type: "INTEGER" } },
+      frame: { type: "INTEGER" },
+      evidence: text,
+      visibility: choice("clear", "uncertain"),
+      box_2d: box,
+      issue: text,
+      criterion: text,
+      fix: text,
+      drill: text,
+      componentImportance: choice("primary", "secondary", "supporting"),
+      faultSize: choice("major", "moderate", "minor"),
+      confidence: choice("high", "medium", "low")
+    })
+  };
 
-          await response.body?.cancel();
-          break;
-        }
+  // The AI writes these in order: it looks first, then judges, and scores last.
+  const analysisSchema = task !== "analyze" ? null : object({
+    assessable: { type: "BOOLEAN" },
+    problem: text,
+    cameraView: text,
+    instrument: text,
+    action: text,
+    keyComponents: { type: "ARRAY", items: text },
+    phases: {
+      type: "ARRAY",
+      items: object({
+        frame: { type: "INTEGER" }, phase: text, observation: text,
+        confidence: choice("high", "medium", "low")
+      })
+    },
+    componentReview: {
+      type: "ARRAY", maxItems: 8,
+      items: object({
+        component: text, frame: { type: "INTEGER" }, observation: text,
+        status: choice("sound", "fault", "not_visible")
+      })
+    },
+    fixes: fixesSchema,
+    strengths: { type: "ARRAY", items: text },
+    rubric: object({ setup: grade, execution: grade, control: grade, finish: grade }),
+    summary: text
+  });
 
-        if (upstream) {
-          await upstream.body?.cancel();
-        }
+  try {
+    // Try the strongest model first. If it is busy, out of quota, too slow or
+    // gives a broken answer, move to the next one instead of failing.
+    const attempts = task === "analyze"
+      ? [
+          { model: strong, level: "MEDIUM", keep: 14000, need: 20000 },
+          { model: backup, level: "LOW", keep: 12000, need: 24000 },
+          { model: lite, level: "MEDIUM", keep: 0, need: 5000 },
+          { model: lite, level: "LOW", keep: 0, need: 5000 }
+        ]
+      : [
+          { model: lite, level: "LOW", keep: 10000, need: 5000 },
+          { model: backup, level: "LOW", keep: 0, need: 5000 }
+        ];
 
-        upstream = response;
+    let parsed = null;
+    let used = null;
+    let busy = false;
 
-        if (response.status !== 503) break;
-
-        console.warn(
-          "Gemini overload:",
-          model,
-          "attempt",
-          attempt + 1
-        );
-
-      } catch (error) {
-        if (!upstream) throw error;
-
-        console.warn(
-          "Gemini retry failed:",
-          model,
-          error.message
-        );
-
+    for (const attempt of attempts) {
+      if (timeLeft() < attempt.need) continue;
+      const began = Date.now();
+      try {
+        parsed = await callGemini({
+          model: attempt.model, contents: parts, schema: analysisSchema,
+          level: attempt.level, ms: timeLeft() - attempt.keep
+        });
+        used = attempt.model;
+        console.info("[AthleScan model]", used, Date.now() - began + "ms");
         break;
+      } catch (error) {
+        console.warn("[AthleScan model failed]", Date.now() - began + "ms", error.message);
+        if (error.status === 429 || error.status === 503) busy = true;
+        if (error.status === 401 || error.status === 403) break;
       }
     }
 
-    if (!upstream) {
-      throw Error("Gemini request deadline exceeded");
+    if (!parsed) {
+      await releaseFailedAnalysis();
+      return busy
+        ? respond({ error: "Server is currently experiencing high demand. Please try again later." }, 503)
+        : respond({ error: "The AI could not finish this one. Please try again." }, 502);
     }
 
-    const result = await upstream.json().catch(() => null);
-
-    if (!upstream.ok) {
+    if (task === "analyze" && parsed.assessable === false) {
       await releaseFailedAnalysis();
-
-      console.error("Gemini API error:", result);
-
-      if (upstream.status === 503) {
-        return respond({
-          error: "Server is currently experiencing high demand. Please try again later."
-        }, 503);
-      }
-
+      const why = typeof parsed.problem === "string" ? parsed.problem.trim().slice(0, 240) : "";
       return respond({
-        error: "Gemini returned an error. Please try again later or ask the site administrator to check the Netlify function logs."
-      }, 502);
-    }
-
-    const text = result?.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("")
-      .trim();
-
-    if (!text) {
-      await releaseFailedAnalysis();
-
-      console.error(
-        "Gemini returned no text:",
-        result?.promptFeedback ||
-        result?.candidates?.[0]?.finishReason
-      );
-
-      return respond({
-        error: "Gemini returned an empty response. Please try again."
-      }, 502);
-    }
-
-    let parsed;
-
-    try {
-      parsed = JSON.parse(text);
-
-    } catch {
-      await releaseFailedAnalysis();
-
-      console.error(
-        "Gemini response was not valid JSON:",
-        text.slice(0, 500)
-      );
-
-      return respond({
-        error: "The AI response could not be read. Please try again."
-      }, 502);
-    }
-
-    if (
-      parsed === null ||
-      typeof parsed !== "object" ||
-      Array.isArray(parsed) ||
-      Object.keys(parsed).length === 0
-    ) {
-      await releaseFailedAnalysis();
-
-      return respond({
-        error: "Gemini returned an incomplete analysis. Please try again."
-      }, 502);
+        error: (why || "We couldn't see the skill clearly in this clip. Try a closer, clearer video.") +
+          " This didn't use up an analysis."
+      }, 422);
     }
 
     if (task === "analyze") {
       parsed.fixes = Array.isArray(parsed.fixes) ? parsed.fixes : [];
       const word = (v) => (typeof v === "string" ? v.trim().toLowerCase() : "");
-      const usable = (f) =>
-        f && ["high", "medium"].includes(word(f.confidence)) &&
-        word(f.visibility) === "clear" && word(f.evidence);
+      const validFrame = (n) => Number.isInteger(n) && n >= 1 && n <= images.length;
 
-      // Too few solid fixes: have the AI take one more look while there is time.
-      const firstLook = parsed.fixes.filter(usable);
-      if (firstLook.length < 3 && analysisSchema && deadline - Date.now() > 7000) {
+      // Gemini marks places as [ymin, xmin, ymax, xmax] from 0 to 1000. The page needs a center from 0 to 1.
+      const placeBox = (f, b) => {
+        const ok = Array.isArray(b) && b.length === 4 &&
+          b.every((n) => Number.isFinite(n) && n >= 0 && n <= 1000) && b[2] > b[0] && b[3] > b[1];
+        f.x = ok ? (b[1] + b[3]) / 2000 : null;
+        f.y = ok ? (b[0] + b[2]) / 2000 : null;
+      };
+
+      const prepare = (list) => (Array.isArray(list) ? list : []).filter((f) => {
+        if (!f || typeof f !== "object" || !word(f.issue) || !word(f.fix) || !word(f.evidence)) return false;
+        const listed = (Array.isArray(f.candidateFrames) ? f.candidateFrames : []).filter(validFrame);
+        if (!validFrame(f.frame)) f.frame = listed[0];
+        if (!validFrame(f.frame)) return false;
+        f.confidence = word(f.confidence);
+        f.visibility = word(f.visibility);
+        placeBox(f, f.box_2d);
+        delete f.candidateFrames;
+        delete f.box_2d;
+        return true;
+      });
+      const usable = (f) => ["high", "medium"].includes(f.confidence) && f.visibility === "clear";
+
+      const found = prepare(parsed.fixes);
+      let fixes = found;
+      let removed = 0;
+
+      // Double-check: look at the frames again with one question, is each claim really true?
+      if (fixes.length && timeLeft() > 9000) {
         try {
-          const again = await fetch(
-            "https://generativelanguage.googleapis.com/v1beta/models/" +
-            encodeURIComponent(primary) + ":generateContent",
-            {
-              method: "POST",
-              signal: AbortSignal.timeout(deadline - Date.now() - 1000),
-              headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{
-                  role: "user",
-                  parts: [...parts, {
-                    text:
-                      "SECOND LOOK. The action is: " + String(parsed.action || "").slice(0, 200) + ". " +
-                      "These faults were already found: " +
-                      (firstLook.map((f) => `${f.area}: ${f.issue}`).join("; ").slice(0, 1200) || "none") + ". " +
-                      "Go through the frames again and find different things this athlete could improve that are not in that list. " +
-                      "Look at body parts and phases the list does not mention, including smaller refinements. " +
-                      "Follow every rule above. Use low confidence for anything you cannot clearly see. Return only the new fixes."
-                  }]
-                }],
-                generationConfig: {
-                  thinkingConfig: { thinkingLevel: "LOW" },
-                  maxOutputTokens: 4096,
-                  responseMimeType: "application/json",
-                  responseSchema: {
-                    type: "OBJECT",
-                    required: ["fixes"],
-                    properties: { fixes: analysisSchema.properties.fixes }
-                  }
-                }
-              })
+          const review = await callGemini({
+            model: used, level: "LOW", ms: Math.min(timeLeft() - 1500, 16000),
+            schema: object({
+              checks: {
+                type: "ARRAY",
+                items: object({
+                  fix: { type: "INTEGER" },
+                  seen: text,
+                  verdict: choice("confirmed", "unclear", "wrong"),
+                  frame: { type: "INTEGER" },
+                  box_2d: box
+                })
+              }
+            }),
+            contents: [...parts, { text:
+              "DOUBLE-CHECK. Do not write a new analysis. Another coach made the claims below about these frames (" +
+              String(parsed.action || "").slice(0, 160) + "). Test each one as a strict, independent reviewer.\n" +
+              fixes.map((f, i) => `${i + 1}. [frame ${f.frame}, ${f.bodyPart}] ${f.issue} Evidence given: ${f.evidence}`).join("\n").slice(0, 5000) +
+              "\nFor each: in seen, state in under 20 words what that body part is really doing in the image. Then set verdict. " +
+              "confirmed: the image shows it and it is a real fault at that moment. " +
+              "wrong: the image shows otherwise, it is the wrong side or body part, or it is normal for that phase. " +
+              "unclear: hidden, blurred or the angle cannot show it. " +
+              "Set frame to the image that shows it best, and box_2d to a tight box around the body part in that image."
+            }]
+          });
+          const verdicts = new Map((Array.isArray(review.checks) ? review.checks : []).map((c) => [c?.fix, c]));
+          fixes = fixes.filter((f, i) => {
+            const check = verdicts.get(i + 1);
+            if (!check) return true;
+            if (check.verdict === "wrong") { removed++; return false; }
+            if (check.verdict === "unclear") f.confidence = "low";
+            if (check.verdict === "confirmed" && validFrame(check.frame)) {
+              const moved = check.frame !== f.frame;
+              const old = { x: f.x, y: f.y };
+              f.frame = check.frame;
+              placeBox(f, check.box_2d);
+              if (f.x === null && !moved) Object.assign(f, old);
             }
-          );
+            return true;
+          });
+        } catch (error) {
+          console.warn("Double-check skipped:", error.message);
+        }
+      }
 
-          if (!again.ok) throw Error("status " + again.status);
-          const extra = JSON.parse(
-            ((await again.json())?.candidates?.[0]?.content?.parts || [])
-              .map((x) => x.text || "").join("")
-          );
-          const known = new Set(firstLook.map((f) => word(f.issue)));
-          const added = (Array.isArray(extra?.fixes) ? extra.fixes : [])
-            .filter((f) => f && word(f.issue) && !known.has(word(f.issue)) && known.add(word(f.issue)));
-          parsed.fixes.push(...added);
-          console.info("[AthleScan second look]", JSON.stringify({
-            before: firstLook.length,
-            added: added.filter(usable).length,
-            unsure: added.filter((f) => !usable(f)).length
-          }));
+      // Too few solid fixes left: take one more look for different things.
+      if (fixes.filter(usable).length < 3 && timeLeft() > 8000) {
+        try {
+          const extra = await callGemini({
+            model: used, level: "LOW", ms: Math.min(timeLeft() - 1500, 16000),
+            schema: object({ fixes: fixesSchema }),
+            contents: [...parts, { text:
+              "SECOND LOOK. The action is: " + String(parsed.action || "").slice(0, 200) + ". Already covered: " +
+              (found.map((f) => `${f.area}: ${f.issue}`).join("; ").slice(0, 1500) || "nothing") + ". " +
+              "Find up to 3 different things this athlete could improve, in body parts or phases not covered above. " +
+              "Small refinements are fine. Follow every rule, and use low confidence for anything you cannot clearly see. Return only the new fixes."
+            }]
+          });
+          const known = new Set(found.map((f) => word(f.issue)));
+          fixes.push(...prepare(extra.fixes).filter((f) => !known.has(word(f.issue)) && known.add(word(f.issue))));
         } catch (error) {
           console.warn("Second look skipped:", error.message);
         }
@@ -1110,67 +1065,6 @@ export default async (request) => {
 
       parsed.score = Math.round(total / weight);
 
-      const rawFixes = Array.isArray(parsed.fixes) ? parsed.fixes : [];
-      for (const f of rawFixes) {
-  if (!f || typeof f !== "object") continue;
-
-  const validX =
-    Number.isFinite(f.x) && f.x >= 0 && f.x <= 1;
-
-  const validY =
-    Number.isFinite(f.y) && f.y >= 0 && f.y <= 1;
-
-  if (!validX || !validY) {
-    console.warn("[AthleScan incomplete coordinate pair]", {
-      frame: f.frame,
-      validX,
-      validY
-    });
-
-    f.x = null;
-    f.y = null;
-  }
-}
-      const fixDiagnostics = [];
-
-      // Frame number, timestamp and candidate list should all point to one image.
-      // When they disagree, settle it only if two of the three agree.
-      const validFrame = (n) => Number.isInteger(n) && n >= 1 && n <= images.length;
-      function assignFrame(f) {
-        const sent = parseFloat(f.timestamp);
-        const listed = (Array.isArray(f.candidateFrames) ? f.candidateFrames : []).filter(validFrame);
-        delete f.candidateFrames;
-
-        let byTime = null;
-        if (Number.isFinite(sent)) {
-          let gap = 0.03;
-          frameTimes.forEach((t, i) => {
-            const d = Math.abs(Number(t) - sent);
-            if (d < gap) { gap = d; byTime = i + 1; }
-          });
-        }
-
-        const original = f.frame;
-        let circleSafe = true;
-        if (!validFrame(f.frame)) {
-          if (byTime && (!listed.length || listed.includes(byTime))) f.frame = byTime;
-        } else if (byTime && byTime !== f.frame) {
-          const frameListed = listed.includes(f.frame);
-          const timeListed = listed.includes(byTime);
-          if (timeListed && !frameListed) f.frame = byTime;
-          else if (frameListed === timeListed) circleSafe = false;
-        }
-
-        if (!validFrame(f.frame)) return;
-        if (!circleSafe) { f.x = null; f.y = null; f.bodyPart = "other"; }
-        if (original !== f.frame || !circleSafe) {
-          console.info("[AthleScan frame check]", JSON.stringify({
-            original, timestamp: f.timestamp, listed, used: f.frame, circle: circleSafe
-          }));
-        }
-        f.timestamp = frameTimes[f.frame - 1];
-      }
-
       // Keep the movement breakdown in the order it happened, one entry per frame.
       const seenPhases = new Set();
       parsed.phases = (Array.isArray(parsed.phases) ? parsed.phases : [])
@@ -1181,100 +1075,42 @@ export default async (request) => {
       const importanceRank = { primary: 3, secondary: 2, supporting: 1 };
       const faultRank = { major: 3, moderate: 2, minor: 1 };
       const priority = (f) =>
-        (importanceRank[f?.componentImportance] || 0) * 10 + (faultRank[f?.faultSize] || 0);
-      for (const f of rawFixes) {
+        (importanceRank[f.componentImportance] || 1) * 10 + (faultRank[f.faultSize] || 1);
+      for (const f of fixes) {
         const p = priority(f);
-        if (p >= 10) f.severity = p >= 32 ? "high" : p >= 22 ? "medium" : "low";
+        f.severity = p >= 32 ? "high" : p >= 22 ? "medium" : "low";
+        f.timestamp = frameTimes[f.frame - 1];
       }
-      rawFixes.sort((a, b) => priority(b) - priority(a));
-      // Accept harmless wording differences such as "High" or "1.23s".
-      for (const f of rawFixes) {
-        if (!f || typeof f !== "object") continue;
-        for (const key of ["confidence", "visibility", "severity"]) {
-          if (typeof f[key] === "string") f[key] = f[key].trim().toLowerCase();
-        }
-        assignFrame(f);
-      }
-      const coordinateStatus = (value) => {
-  if (value === undefined) return "missing";
-  if (value === null) return "null";
-  if (typeof value !== "number") return "invalid_type";
-  if (!Number.isFinite(value)) return "non_finite";
-  if (value < 0 || value > 1) return "out_of_range";
-  return "valid";
-};
+      fixes.sort((a, b) => priority(b) - priority(a));
 
-console.info("[AthleScan circle audit]", JSON.stringify(
-  rawFixes.map((f, index) => ({
-    fix: index + 1,
-    frame: f?.frame,
-    area: f?.area,
-    confidence: f?.confidence,
-    x: f?.x,
-    y: f?.y,
-    xStatus: coordinateStatus(f?.x),
-    yStatus: coordinateStatus(f?.y),
-    renderable:
-      coordinateStatus(f?.x) === "valid" &&
-      coordinateStatus(f?.y) === "valid"
-  }))
-));
-      parsed.fixes = (
-        Array.isArray(parsed.fixes)
-          ? parsed.fixes
-          : []
-      ).filter((f, index) => {
-        const reasons = [];
-        if (!f || !Number.isInteger(f.frame) || f.frame < 1 || f.frame > images.length) reasons.push("invalid_frame");
-        if (!["high", "medium"].includes(f?.confidence)) reasons.push("confidence");
-        if (f?.visibility !== "clear") reasons.push("visibility");
-        if (typeof f?.evidence !== "string" || !f.evidence.trim()) reasons.push("missing_evidence");
-        if (!f || !["string", "number"].includes(typeof f.timestamp) || !String(f.timestamp).trim() || Number(f.timestamp) !== Number(frameTimes[f.frame - 1])) reasons.push("timestamp_mismatch");
-        if (reasons.length) fixDiagnostics.push({ index: index + 1, reasons });
-        return (
-        f &&
-        Number.isInteger(f.frame) &&
-        f.frame >= 1 &&
-        f.frame <= images.length &&
-        ["high", "medium"].includes(f.confidence) &&
-        f.visibility === "clear" &&
-        typeof f.evidence === "string" && f.evidence.trim().length > 0 &&
-        (typeof f.timestamp === "string" || typeof f.timestamp === "number") &&
-        String(f.timestamp).trim() !== "" &&
-        Number(f.timestamp) === Number(frameTimes[f.frame - 1])
-        );
-      }).slice(0, 5);
-
-      // Always give at least 3. Backups are marked low confidence and low priority.
-      const backups = [];
-      if (parsed.fixes.length < 3 && parsed.score > 0) {
-        const text = (v) => (typeof v === "string" ? v.trim().toLowerCase() : "");
-        const shownIssues = new Set(parsed.fixes.map((f) => text(f.issue)));
-        for (const f of rawFixes) {
-          if (parsed.fixes.length + backups.length >= 3) break;
-          if (!f || !validFrame(f.frame) || !text(f.issue) || !text(f.fix) || !text(f.evidence)) continue;
-          if (shownIssues.has(text(f.issue))) continue;
-          shownIssues.add(text(f.issue));
-          f.confidence = "low";
-          f.severity = "low";
-          if (f.visibility !== "clear") { f.x = null; f.y = null; f.bodyPart = "other"; }
-          backups.push(f);
-        }
-        parsed.fixes.push(...backups);
+      // Show the solid ones. If there are fewer than 3, add unsure ones, labelled as unsure.
+      const solid = fixes.filter(usable).slice(0, 5);
+      const unsure = fixes.filter((f) => !usable(f)).slice(0, Math.max(0, 3 - solid.length));
+      for (const f of unsure) {
+        f.confidence = "low";
+        f.severity = "low";
+        if (f.visibility !== "clear") { f.x = null; f.y = null; f.bodyPart = "other"; }
       }
+      parsed.fixes = [...solid, ...unsure];
+
       console.info("[AthleScan fix audit]", JSON.stringify({
-        generated: rawFixes.length,
-        reviewed: Array.isArray(parsed.componentReview)
-          ? parsed.componentReview.map((c) => `${c?.component}: ${c?.status}`)
-          : [],
-        accepted: parsed.fixes.length - backups.length,
-        backups: backups.length,
-        rejected: fixDiagnostics,
-        capped: Math.max(0, rawFixes.length - fixDiagnostics.length - 5)
+        model: used,
+        view: parsed.cameraView,
+        found: found.length,
+        removedByDoubleCheck: removed,
+        solid: solid.length,
+        unsure: unsure.length,
+        circles: parsed.fixes.filter((f) => f.x !== null).length,
+        reviewed: (Array.isArray(parsed.componentReview) ? parsed.componentReview : [])
+          .map((c) => `${c?.component}: ${c?.status}`),
+        secondsLeft: Math.round(timeLeft() / 1000)
       }));
 
       // Working notes for the AI; not shown to users or saved.
       delete parsed.componentReview;
+      delete parsed.cameraView;
+      delete parsed.assessable;
+      delete parsed.problem;
 
       const args = {
         p_reservation_id: reservationId,
