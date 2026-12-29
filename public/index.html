@@ -1193,7 +1193,21 @@ $('account-signin').classList.toggle('hide',!authReady||!!authUser);
 $('account-signout').classList.toggle('hide',!authUser)}
 async function getToken(){return authUser?await authUser.getIdToken():null}
 function cleanErr(m){m=String(m==null?"":m);return m.replace(/GEMINI_API_KEY/gi,"the AI API key").replace(/(^|[.!?]\s+)[\w\/-]*gemini(?:[\w-]|\.(?=\d))*/gi,"$1The AI service").replace(/[\w\/-]*gemini(?:[\w-]|\.(?=\d))*/gi,"the AI service")}
-async function apiTask(body){var token=await getToken();var response=await fetch("/.netlify/functions/analyze",{method:"POST",credentials:"same-origin",headers:Object.assign({"Content-Type":"application/json"},token?{"Authorization":"Bearer "+token}:{}),body:JSON.stringify(body)});var data=await response.json().catch(function(){return {error:"Unexpected server response."}});if(data.guestLimit&&!authUser){guestLocked=true;quotaRemaining=0;upd()}if(response.status===429&&data.retryAt){quotaRetryAt=data.retryAt;quotaRemaining=0;upd()}if(!response.ok)throw Error(cleanErr(data.error||(response.status===503?"Server is currently experiencing high demand. Please try again later.":"Request failed.")));return data}
+async function apiTask(body){
+  var token=await getToken(),response;
+  function cutOff(text){var e=Error(text);e.cutOff=true;return e}
+  try{response=await fetch("/.netlify/functions/analyze",{method:"POST",credentials:"same-origin",headers:Object.assign({"Content-Type":"application/json"},token?{"Authorization":"Bearer "+token}:{}),body:JSON.stringify(body)})}
+  catch(e){throw cutOff("The connection dropped. Check your internet and try again.")}
+  var data=await response.json().catch(function(){return null});
+  // An answer that is not JSON comes from the host, not from our code. The number says why.
+  if(!data||typeof data!=="object"){console.warn("Server answered",response.status,"for",body.task,body.stage||"");throw cutOff("The server didn’t finish in time (code "+response.status+"). Please try again.")}
+  if(data.guestLimit&&!authUser){guestLocked=true;quotaRemaining=0;upd()}
+  if(response.status===429&&data.retryAt){quotaRetryAt=data.retryAt;quotaRemaining=0;upd()}
+  if(!response.ok){
+    // Netlify reports a stopped function as JSON with errorType or errorMessage, never "error".
+    if(!data.error&&response.status>=500)throw cutOff("The server didn’t finish in time (code "+response.status+"). Please try again.");
+    throw Error(cleanErr(data.error||(response.status===503?"Server is currently experiencing high demand. Please try again later.":"Request failed.")))}
+  return data}
 $("account-toggle").onclick=function(){var panel=$("account-panel");panel.classList.toggle("hide");$("account-toggle").setAttribute("aria-expanded",String(!panel.classList.contains("hide")))};
 function closeAccount(){ $("account-panel").classList.add("hide");$("account-toggle").setAttribute("aria-expanded","false") }
 document.addEventListener("click",function(e){if(!e.target.closest("#account-panel,#account-toggle"))closeAccount()});document.addEventListener("keydown",function(e){if(e.key==="Escape")closeAccount()});
@@ -1404,18 +1418,34 @@ function merge(a,b,per){
     phases:validPhases(a,0).concat(validPhases(b,per)).sort(function(x,y){return x.frame-y.frame}),
     fixes:all};
 }
+// One analysis is a few short requests. If the server cuts one off, a faster version takes over.
+async function runAnalysis(fr,reservationId,ticket,say){
+  var base={task:"analyze",reservationId:reservationId,ticket:ticket,sport:sport,prompt:mk(fr),images:fr.map(function(f){return f.ai||f.url}),framesStamped:fr.every(function(f){return !!f.ai}),frameNotes:fr.map(function(f){return f.burst+(f.pose?". Angles: "+f.pose:"")}),frameTimes:fr.map(function(f){return f.t.toFixed(2)})};
+  function step(extra){return apiTask(Object.assign({},base,extra))}
+  // Only a cut-off request is worth repeating. A real answer, like "wrong clip", is final.
+  function cut(e){if(!e||!e.cutOff)throw e;console.warn("Step was cut off, trying a faster one:",e.message)}
+  var got=null,stages=ticket?["strong","fast","quick"]:[null];
+  for(var i=0;i<stages.length&&!(got&&(got.draft||got.completed));i++){
+    if(i)say("Almost there, trying a faster way…","55%");
+    try{got=await step(stages[i]?{stage:stages[i]}:{})}catch(e){if(i===stages.length-1)throw e;cut(e)}
+  }
+  if(!got||!got.draft)return got||{};
+  say("Double-checking every fix…","75%");
+  try{return await step({stage:"check",draft:got.draft})}
+  catch(e){cut(e);return step({stage:"check",draft:got.draft,skipCheck:true})}
+}
 $("go").onclick=async function(){
 if(guestLocked&&!authUser){googleSignIn($("guest-gate-status"));return}
 if(!$("focus").value.trim()){upd();$("focus").focus();return;}
 if(analysisRunning)return;
 analysisRunning=true;upd();$("out").classList.add("hide");$("busy").classList.remove("hide");$("msg").textContent="Grabbing key frames…";$("pb").style.width="5%";
 var reservationId=null,run=retest&&retest.sport===sport&&retest.focus===$("focus").value.trim()?retest:null;
+var reserved=null;
 try{
 var fr=await frames(12);
-$("msg").textContent="Checking your analysis limit…";var reserved=await apiTask({task:"reserve"});reservationId=reserved.reservationId;quotaRemaining=reserved.remaining;upd();
+$("msg").textContent="Checking your analysis limit…";reserved=await apiTask({task:"reserve"});reservationId=reserved.reservationId;quotaRemaining=reserved.remaining;upd();
 $("msg").textContent="Analyzing your clip…";$("pb").style.width="45%";
-var slow=setTimeout(function(){$("msg").textContent="Still looking closely. This can take up to a minute…";$("pb").style.width="75%"},14000);
-var data=await apiTask({task:"analyze",reservationId:reservationId,sport:sport,prompt:mk(fr),images:fr.map(f=>f.ai||f.url),framesStamped:fr.every(f=>!!f.ai),frameNotes:fr.map(f=>f.burst+(f.pose?". Angles: "+f.pose:"")),frameTimes:fr.map(f=>f.t.toFixed(2))}).finally(function(){clearTimeout(slow)});
+var data=await runAnalysis(fr,reservationId,reserved.ticket,function(t,w){$("msg").textContent=t;$("pb").style.width=w});
 var r=unzoom(data.result,fr);
 if(!data.completed)throw Error("Analysis was not saved.");
 var finalized=data;
@@ -1428,7 +1458,7 @@ if(!finalized.historySaved)console.warn("Analysis completed, but dashboard histo
   $("pb").style.width="0";
   if(reservationId){
   try{
-    var cancellation=await apiTask({task:"cancel",reservationId:reservationId});
+    var cancellation=await apiTask({task:"cancel",reservationId:reservationId,ticket:reserved&&reserved.ticket});
     if(!cancellation.released)console.warn("Reservation was not released; it may already be closed.");
   }catch(cancelError){
     console.warn("Could not cancel unfinished reservation:",cancelError);
@@ -1485,10 +1515,11 @@ function buildWorkouts(r,minutes,fixes){
     return {focus:String(w.focus||"").trim(),title:String(w.title||w.focus||"Workout").trim(),why:String(w.why||"").trim(),fix:1,drills:kept.map(function(p){return fitDrill(p.k,p.s)})};
   })};
 }
-function wkPrompt(L,minutes,fixes){
+function wkPrompt(L,minutes,fixes,from,to){
+  from=from||0;to=to||5;
   var steps=["learn the movement slowly with full control","add rhythm and the lead-in movement","add speed or power while keeping form","add a target, a decision or some pressure","use it like a real game or performance"],out=[];
-  for(var n=0;n<5;n++)out.push("Workout "+(n+1)+" ("+steps[n]+"): "+wkSlots(minutes,n,fixes).map(function(s,i){return "slot "+(i+1)+" = "+s.part+", "+s.minutes+" min"}).join("; "));
-  return "You are an experienced youth sports coach. Write 5 real "+minutes+" minute workouts for an athlete doing: "+L.sport+(L.r.action?" ("+L.r.action+")":"")+(L.focus?". They want to improve: "+L.focus.slice(0,200):"")+".\n\nWhat a video analysis found, most important first:\n"+fixes.map(function(x,i){return (i+1)+". "+x.area+": "+x.issue+" (cue: "+x.fix+")"}).join("\n")+
+  for(var n=from;n<to;n++)out.push("Workout "+(n+1)+" ("+steps[n]+"): "+wkSlots(minutes,n,fixes).map(function(s,i){return "slot "+(i+1)+" = "+s.part+", "+s.minutes+" min"}).join("; "));
+  return "You are an experienced youth sports coach. Write "+(to-from)+" real "+minutes+" minute workouts"+(to-from<5?" (numbers "+(from+1)+" to "+to+" of a 5 workout plan)":"")+" for an athlete doing: "+L.sport+(L.r.action?" ("+L.r.action+")":"")+(L.focus?". They want to improve: "+L.focus.slice(0,200):"")+".\n\nWhat a video analysis found, most important first:\n"+fixes.map(function(x,i){return (i+1)+". "+x.area+": "+x.issue+" (cue: "+x.fix+")"}).join("\n")+
   "\n\nFill every slot below with exactly one drill, in the same order, and give it that slot number.\n"+out.join("\n")+
   "\n\nRules:\n- Fix slots: drills made for that exact fix and this exact skill, not general exercises. Drills in the same part must be different from each other and get more like the real skill.\n- Put it together: the full skill with only one or two cues to think about.\n- Warm-up: easy movement, then moves that get the joints for this skill ready. Name 2 to 4 moves in how. Cool down: easy movement and gentle stretches.\n- Each workout must be clearly harder than the one before, and must not repeat the same drills with the same numbers.\n- reps is ONE set only, like \"8 kicks\" or \"40 seconds\". Never write the number of sets. seconds is how long that one set really takes, between 20 and 75. rest is the seconds of rest after a set, between 15 and 90. More effort means more rest.\n- Safe for a young athlete: body weight and the normal gear for this sport only, no heavy weights, no risky moves, and no long stretch of hard jumping or all-out effort.\n- how: one or two short sentences a 12-year-old can follow without a coach.\n- focus: 1 or 2 words, like Basics or Power, different for each workout. title: 2 to 5 words. why: one short sentence. Use sentence case.\n- intro: one sentence about the plan. tip: one sentence about rest and safety.\n\nReply only with JSON: {\"intro\":\"\",\"workouts\":[{\"focus\":\"\",\"title\":\"\",\"why\":\"\",\"drills\":[{\"slot\":1,\"name\":\"\",\"reps\":\"\",\"seconds\":40,\"rest\":30,\"how\":\"\"}]}],\"tip\":\"\"}";
 }
@@ -1513,8 +1544,10 @@ async function mkPlan(btn,group){var L=window.LAST,pc=$("plan"),minutes=WK_LENGT
 btn.disabled=true;opts.forEach(function(x){x.disabled=true});btn.textContent="Building your workouts…";pc.textContent="";
 try{var fixes=(L.r.fixes||[]).filter(function(x){return x&&x.area&&x.issue}).slice(0,5);
 if(!fixes.length)throw new Error("There are no fixes to build a plan from. Try another clip.");
-var ask=async function(){var data=await apiTask({task:"plan",minutes:minutes,prompt:wkPrompt(L,minutes,fixes)});return buildWorkouts(data.result,minutes,fixes)},r;
-try{r=await ask()}catch(e){if(!/incomplete/.test(e&&e.message||""))throw e;r=await ask()}
+var ask=async function(){// A 60 minute plan is long, so it comes in two smaller requests at the same time.
+var cuts=minutes===60?[[0,3],[3,5]]:[[0,5]],got=await Promise.all(cuts.map(function(c){return apiTask({task:"plan",minutes:minutes,count:c[1]-c[0],prompt:wkPrompt(L,minutes,fixes,c[0],c[1])}).then(function(d){return d.result||{}})}));
+return buildWorkouts({intro:got[0].intro,tip:got[0].tip,workouts:[].concat.apply([],got.map(function(x,i){return (x.workouts||[]).slice(0,cuts[i][1]-cuts[i][0])}))},minutes,fixes)},r;
+try{r=await ask()}catch(e){if(!(e&&e.cutOff)&&!/incomplete/.test(e&&e.message||""))throw e;r=await ask()}
 if(window.LAST!==L||!pc.isConnected)return;
 var c=wkCard(r,L);pc.appendChild(c);c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});btn.textContent="Build new workouts"}
 catch(e){pc.appendChild(el("p","note",cleanErr((e&&e.message)||"Couldn’t build a plan. Try again.")));btn.textContent="Build my 5 workouts"}
