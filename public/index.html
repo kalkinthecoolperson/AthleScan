@@ -1053,6 +1053,14 @@ html body #out .wk-plan ul{margin:0;padding:6px 20px 16px;list-style:none}html b
 @media(prefers-reduced-motion:reduce){.wk-min::after{transition:none}}
 html body #out#out .wk-plan :is(li,li>*,summary>span:first-child,summary b,summary small){text-align:left!important;margin-left:0!important;margin-right:0!important;max-width:none!important}
 html body #out#out .wk-plan>h2{font-size:clamp(24px,3vw,31px)}
+/* Every set button is the same size, also when the last row is not full. */
+html body #tr-view .tr-sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+html body #tr-view .tr-sets:is(.two,.long){grid-template-columns:repeat(2,minmax(0,1fr))}
+html body #tr-view .tr-sets:is(.one,.longest){grid-template-columns:minmax(0,1fr)}
+html body #tr-view .tr-sets button{width:100%;min-width:0}
+@media(min-width:821px) and (max-width:1080px){html body #tr-view .tr-sets:not(.one,.longest){grid-template-columns:repeat(2,minmax(0,1fr))}html body #tr-view .tr-sets.long{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){html body #tr-view .tr-sets{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}html body #tr-view .tr-sets:is(.mid,.one,.longest){grid-template-columns:minmax(0,1fr)}html body #tr-view .tr-sets button{padding:8px 4px;font-size:13.5px}}
+@media(max-width:388px){html body #tr-view .tr-sets.tr-sets{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -1324,7 +1332,8 @@ function pinPoint(fix,frame){
   found.forEach(function(p){var d=Math.hypot(p.x-ai.x,p.y-ai.y);if(d<=dist){dist=d;near=p}});
   return near||ai;
 }
-async function frames(n){
+async function frames(n,say){
+ say=say||function(){};
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
  const src=URL.createObjectURL(file);const wait=(event,action)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(Error('Video decoding timed out.'))},8000);function cleanup(){clearTimeout(timer);v.removeEventListener(event,ok);v.removeEventListener('error',bad)}function ok(){cleanup();resolve()}function bad(){cleanup();reject(Error('Could not decode video.'))}v.addEventListener(event,ok);v.addEventListener('error',bad);action()});
  const go=t=>wait('seeked',()=>{v.currentTime=t});
@@ -1342,6 +1351,7 @@ async function frames(n){
   const res=await Promise.race([apiTask({task:'moment',prompt:'moment',sport:sport,focus:$('focus').value.trim(),tiles:count,images:sheets}),new Promise((_,no)=>setTimeout(()=>no(Error('Moment search timeout')),11000))]);
   return Number.isInteger(res.tile)&&times[res.tile-1]!=null?times[res.tile-1]:null};
  if(end-start>1.6)try{
+  say("Finding your "+skillWords()+"…","14%");
   let t=await ask(start,end,24);
   const step=(end-start)/24;
   if(t!=null&&step>.3){const closer=await ask(Math.max(start,t-step*1.2),Math.min(end,t+step*1.2),12).catch(()=>null);if(closer!=null)t=closer}
@@ -1355,18 +1365,20 @@ async function frames(n){
   // Long clips are scanned loosely, so look again closely around the best moment.
   if(peak>=0&&span/count>.12){const a=Math.max(start,peak-.8),z=Math.min(end,peak+.8),near=await scan(a,z,20),better=findPeak(near.samples,near.motion,a-1,z+1);if(better>=0)peak=better}
  }catch(e){console.warn('Motion scan failed; using even spacing',e);peak=-1}
+ say("Picking the best 12 frames…","26%");
  const chosen=[];
  for(const p of pickTimes(peak,start,end,sure)){await go(p.t);x.drawImage(v,0,0,c.width,c.height);
   let url=jpegUnder(c,LIMIT);
   for(let factor=.8;!url&&factor>.05;factor*=.75){const r=document.createElement('canvas');r.width=Math.max(1,Math.floor(c.width*factor));r.height=Math.max(1,Math.floor(c.height*factor));r.getContext('2d').drawImage(c,0,0,r.width,r.height);url=jpegUnder(r,LIMIT)}
   if(!url)throw Error('Could not prepare a video frame. Try a smaller clip.');chosen.push({t:p.t,url,burst:p.burst})}
  let area=null;
+ say("Tracking your body position…","34%");
  try{const vision=await Promise.race([import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm'),new Promise((_,r)=>setTimeout(()=>r(Error('Pose load timeout')),4000))]);const resolver=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');pose=await vision.PoseLandmarker.createFromOptions(resolver,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'IMAGE',numPoses:3});
   for(const f of chosen){const im=new Image();im.src=f.url;await im.decode();x.drawImage(im,0,0,c.width,c.height);f.poses=pose.detect(c).landmarks}
   const track=trackAthlete(chosen);chosen.forEach((f,i)=>{const b=track.boxes[i];if(b)f.pose=jointNotes(b.p,c.width,c.height)});
   area=zoomArea(track,vw,vh);
  }catch(e){console.warn('Pose unavailable; using images',e);chosen.forEach(f=>{delete f.pose})}
- if(area){try{
+ if(area){say("Zooming in on you…","40%");try{
   const sw=area.w*vw,sh=area.h*vh,k=Math.min(1.6,1280/Math.max(sw,sh)),z=document.createElement('canvas');z.width=Math.round(sw*k);z.height=Math.round(sh*k);const zx=z.getContext('2d');zx.imageSmoothingQuality='high';const close=[];
   for(const f of chosen){await go(f.t);zx.drawImage(v,area.x*vw,area.y*vh,sw,sh,0,0,z.width,z.height);const u=jpegUnder(z,LIMIT);if(!u)throw Error('Zoomed frame too large');close.push(u)}
   chosen.forEach((f,i)=>{f.close=close[i];f.area=area});
@@ -1415,19 +1427,26 @@ function merge(a,b,per){
     phases:validPhases(a,0).concat(validPhases(b,per)).sort(function(x,y){return x.frame-y.frame}),
     fixes:all};
 }
+// The skill as the athlete typed it, if it is short enough to fit in a sentence.
+function skillWords(){var t=$("focus").value.trim();if(!t||t.length>28)return "key moment";return /^[A-Z][a-z]/.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t}
 // One analysis is a few short requests. If the server cuts one off, a faster version takes over.
 async function runAnalysis(fr,reservationId,ticket,say){
   var base={task:"analyze",reservationId:reservationId,ticket:ticket,sport:sport,prompt:mk(fr),images:fr.map(function(f){return f.ai||f.url}),framesStamped:fr.every(function(f){return !!f.ai}),frameNotes:fr.map(function(f){return f.burst+(f.pose?". Angles: "+f.pose:"")}),frameTimes:fr.map(function(f){return f.t.toFixed(2)})};
   function step(extra){return apiTask(Object.assign({},base,extra))}
   // Only a cut-off request is worth repeating. A real answer, like "wrong clip", is final.
   function cut(e){if(!e||!e.cutOff)throw e;console.warn("Step was cut off, trying a faster one:",e.message)}
+  // The AI does its first look in one go, so these follow the order it is told to work in.
+  var timers=[["Checking your setup, timing and balance…","52%",5000],["Looking for what to fix…","60%",10500],["Scoring your form…","68%",16500]].map(function(m){return setTimeout(function(){say(m[0],m[1])},m[2])});
+  function stopTimers(){timers.forEach(clearTimeout)}
+  say("Studying your form frame by frame…","45%");
   var got=null,stages=ticket?["strong","fast","quick"]:[null];
   for(var i=0;i<stages.length&&!(got&&(got.draft||got.completed));i++){
-    if(i)say("Almost there, trying a faster way…","55%");
-    try{got=await step(stages[i]?{stage:stages[i]}:{})}catch(e){if(i===stages.length-1)throw e;cut(e)}
+    if(i){stopTimers();say("Taking a closer look…","72%")}
+    try{got=await step(stages[i]?{stage:stages[i]}:{})}catch(e){if(i===stages.length-1||!(e&&e.cutOff)){stopTimers();throw e}cut(e)}
   }
+  stopTimers();
   if(!got||!got.draft)return got||{};
-  say("Double-checking every fix…","75%");
+  say("Double-checking every fix…","84%");
   try{return await step({stage:"check",draft:got.draft})}
   catch(e){cut(e);return step({stage:"check",draft:got.draft,skipCheck:true})}
 }
@@ -1435,19 +1454,21 @@ $("go").onclick=async function(){
 if(guestLocked&&!authUser){googleSignIn($("guest-gate-status"));return}
 if(!$("focus").value.trim()){upd();$("focus").focus();return;}
 if(analysisRunning)return;
-analysisRunning=true;upd();$("out").classList.add("hide");$("busy").classList.remove("hide");$("msg").textContent="Grabbing key frames…";$("pb").style.width="5%";
+analysisRunning=true;upd();$("out").classList.add("hide");$("busy").classList.remove("hide");
 var reservationId=null,run=retest&&retest.sport===sport&&retest.focus===$("focus").value.trim()?retest:null;
+function say(t,w){$("msg").textContent=t;$("pb").style.width=w}
+say("Watching your clip…","5%");
 var reserved=null;
 try{
-var fr=await frames(12);
-$("msg").textContent="Checking your analysis limit…";reserved=await apiTask({task:"reserve"});reservationId=reserved.reservationId;quotaRemaining=reserved.remaining;upd();
-$("msg").textContent="Analyzing your clip…";$("pb").style.width="45%";
-var data=await runAnalysis(fr,reservationId,reserved.ticket,function(t,w){$("msg").textContent=t;$("pb").style.width=w});
+var fr=await frames(12,say);
+reserved=await apiTask({task:"reserve"});reservationId=reserved.reservationId;quotaRemaining=reserved.remaining;upd();
+var data=await runAnalysis(fr,reservationId,reserved.ticket,say);
 var r=unzoom(data.result,fr);
 if(!data.completed)throw Error("Analysis was not saved.");
 var finalized=data;
 var completedReservationId=reservationId;reservationId=null;
 window.feedbackReservationId=completedReservationId;
+say("Putting your results together…","96%");await new Promise(function(done){setTimeout(done,400)});
 render(r,fr);
 if(!finalized.historySaved)console.warn("Analysis completed, but dashboard history could not be saved. Install dashboard SQL.");
 }catch(e){
@@ -1797,7 +1818,7 @@ function trPlan(t){var box=trEl("div"),n=trNext(t),day=TR.day==null?trCurrent(t)
 t.plan.days.forEach(function(x,i){var k=trFull(t,i),b=trBtn("","",function(){TR.day=i;drawTrain(true)});b.disabled=n>-1&&i>n;b.dataset.k="d"+i;b.setAttribute("aria-label",trUnit(t)+" "+(i+1)+", "+(x.focus||x.title)+(k?", done":""));trAttr(b,[trEl("i",null,k?"✓":i+1),document.createTextNode(x.focus||trUnit(t)+" "+(i+1))]);var li=trEl("li",(k?"done":i===n?"now":"")+(i===day?" view":""),b);if(i===day)b.setAttribute("aria-current","step");ol.appendChild(li)});box.appendChild(trHead(t,trEl("p",null,n<0?"All "+total+" "+trUnit(t).toLowerCase()+"s done.":(trSession(t)?"1 hour in total. ":"")+"Tap each set when you finish it.")));box.appendChild(ol);
 if(n<0&&TR.day==null){box.appendChild(trEl("section","card tr-panel",trEl("h2",null,"Got better?"),trEl("p",null,"Analyze again to see."),trEl("div","tr-row",trBtn("btn","Analyze",function(){trAnalyze(t)}),trBtn("btn ghost",trSession(t)?"Do the session again":"Repeat the plan",function(){t.progress=t.progress.map(function(a){return a.map(function(b){return b.map(function(){return false})})});t.done_on=t.done_on.map(function(){return null});trDirty[t.id]=1;drawTrain();trSave()})))); box.appendChild(trRemove(t));return box}
 var c=trEl("section","card",trEl("div","tr-dayhead",trEl("div",null,trEl("h2",null,trUnit(t)+" "+(day+1)+": "+d.title),trEl("p",null,(t.plan.minutes?wkMinutes(d)+" minutes. ":"")+d.why)),trRing(got,all.length)));
-var part=null;d.drills.forEach(function(k,i){if(k.part&&k.part!==part){part=k.part;c.appendChild(trEl("div","tr-part",trEl("h3",null,part),trEl("span",null,trPartMin(d,part)+" min")))}var s=t.progress[day][i],ok=s.every(Boolean),w=trEl("div","tr-sets");s.forEach(function(v,j){var reps=(k.reps||"").replace(/\bseconds?\b/gi,"sec").replace(/\bminutes?\b/gi,"min"),label=(k.sets>1?"Set "+(j+1)+(reps?" · ":""):"")+(reps||(k.sets>1?"":"Done")),b=trBtn("",(v?"✓ ":"")+label,function(){trToggle(t,day,i,j)});b.setAttribute("aria-pressed",String(v));b.setAttribute("aria-label",k.name+", "+label);b.dataset.k="s"+day+"-"+i+"-"+j;w.appendChild(b)});c.appendChild(trEl("div","tr-drill"+(ok?" ok":""),trEl("i","tr-num",ok?"✓":i+1),trEl("div",null,trEl("h3",null,k.name),trEl("p",null,k.how),k.rest>0&&k.sets>1&&trEl("p","tr-rest","Rest "+wkRest(k.rest)+" between sets"),w)))});
+var part=null;d.drills.forEach(function(k,i){if(k.part&&k.part!==part){part=k.part;c.appendChild(trEl("div","tr-part",trEl("h3",null,part),trEl("span",null,trPartMin(d,part)+" min")))}var s=t.progress[day][i],ok=s.every(Boolean),w=trEl("div","tr-sets");s.forEach(function(v,j){var reps=(k.reps||"").replace(/\bseconds?\b/gi,"sec").replace(/\bminutes?\b/gi,"min"),label=(k.sets>1?"Set "+(j+1)+(reps?" · ":""):"")+(reps||(k.sets>1?"":"Done")),b=trBtn("",(v?"✓ ":"")+label,function(){trToggle(t,day,i,j)});b.setAttribute("aria-pressed",String(v));b.setAttribute("aria-label",k.name+", "+label);b.dataset.k="s"+day+"-"+i+"-"+j;w.appendChild(b);if(j===0)w.className="tr-sets"+(s.length===1?" one":s.length===2?" two":"")+(label.length>24?" longest":label.length>18?" long mid":label.length>15?" mid":"")});c.appendChild(trEl("div","tr-drill"+(ok?" ok":""),trEl("i","tr-num",ok?"✓":i+1),trEl("div",null,trEl("h3",null,k.name),trEl("p",null,k.how),k.rest>0&&k.sets>1&&trEl("p","tr-rest","Rest "+wkRest(k.rest)+" between sets"),w)))});
 if(done){var last=n<0,others=TR.list.filter(function(o){return o!==t&&o.status==="active"&&trNext(o)>-1&&!trToday(o)}).length;
 c.appendChild(trEl("div","tr-done",trEl("h3",null,trUnit(t)+" "+(day+1)+" done!"),trEl("p",null,last?(trSession(t)?"That’s the whole hour. Nice work.":"That was the last one. Nice work."):(trSession(t)?"Catch your breath and get some water, then start Workout "+(n+1)+".":t.plan.minutes?"Workout "+(n+1)+" is ready whenever you are. Rest first if you’re tired.":"Come back tomorrow for Day "+(n+1)+", or start it now.")+(others?" You have "+others+" more to train today.":"")),trEl("div","tr-row",last?trBtn("btn",trSession(t)?"Finish the session":"Finish the plan",function(){openTraining(t.id)}):trBtn(trSession(t)?"btn ghost":"btn","All training",function(){openTraining(null)}),!last&&trBtn(trSession(t)?"btn":"btn ghost","Start, "+trUnit(t)+" "+(n+1),function(){TR.day=n;drawTrain();scrollTo({top:0})}))))}
 var side=trEl("aside","tr-side");
