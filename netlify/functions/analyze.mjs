@@ -12,6 +12,42 @@ export default async (request) => {
     return json({ error: "The request was not valid JSON." }, 400);
   }
 
+  if (body?.keepAlive !== true || body.task !== "analyze") return handle(request, body);
+
+  // Netlify's network hangs up when nothing is sent for a while. A blank line every
+  // two seconds keeps the connection open, and JSON ignores blank lines.
+  // The status is already sent by then, so the real one goes inside as "status".
+  const encoder = new TextEncoder();
+  let timer;
+  const stream = new ReadableStream({
+    start(controller) {
+      const send = (value) => { try { controller.enqueue(encoder.encode(value)); } catch { clearInterval(timer); } };
+      send("\n");
+      timer = setInterval(() => send("\n"), 2000);
+      handle(request, body)
+        .then(async (answer) => ({ ...(await answer.json()), status: answer.status }))
+        .catch((error) => {
+          console.error("Analysis step failed:", error);
+          return { error: "Something went wrong. Please try again.", status: 500 };
+        })
+        .then((data) => {
+          clearInterval(timer);
+          send(JSON.stringify(data));
+          try { controller.close(); } catch { /* the page already left */ }
+        });
+    },
+    cancel() { clearInterval(timer); }
+  });
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store, no-transform",
+      "X-Accel-Buffering": "no"
+    }
+  });
+};
+
+async function handle(request, body) {
   const { task, prompt, images, frameTimes, frameNotes, framesStamped, reservationId, rating, sport, result } = body || {};
   const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -786,10 +822,11 @@ export default async (request) => {
     }
   }
 
-  // Time for the AI in this request. Kept short on purpose; ANALYSIS_SECONDS changes the main step.
+  // Time for the AI in this request. Netlify stops a function at 60 seconds, so the main step gets 50.
+  // Without the keep-alive signal it has to be much shorter. ANALYSIS_SECONDS changes the main step.
   const seconds = Number(process.env.ANALYSIS_SECONDS);
-  const budget = { quick: 9, fast: 21, check: body.skipCheck === true ? 0 : 20 }[stage] ??
-    (seconds >= 8 && seconds <= 55 ? seconds : 23);
+  const budget = { quick: 9, fast: 21, check: body.skipCheck === true ? 0 : body.keepAlive === true ? 32 : 20 }[stage] ??
+    (seconds >= 8 && seconds <= 55 ? seconds : stage === "strong" && body.keepAlive === true ? 50 : 23);
   const deadline = Date.now() + budget * 1000;
   const timeLeft = () => deadline - Date.now();
 
@@ -989,6 +1026,8 @@ export default async (request) => {
     let used = draft?.used || null;
     let busy = false;
 
+    // Which AI ran and for how long, without private details. The page writes it to the browser console.
+    const steps = [];
     for (const attempt of attempts) {
       if (timeLeft() < attempt.need) continue;
       const began = Date.now();
@@ -998,17 +1037,20 @@ export default async (request) => {
           level: attempt.level, ms: timeLeft() - attempt.keep
         });
         used = attempt.model;
+        steps.push(used + " finished in " + Math.round((Date.now() - began) / 1000) + "s");
         console.info("[AthleScan model]", used, Date.now() - began + "ms");
         break;
       } catch (error) {
         console.warn("[AthleScan model failed]", Date.now() - began + "ms", error.message);
+        steps.push(attempt.model + " failed after " + Math.round((Date.now() - began) / 1000) + "s: " +
+          (error.status ? "code " + error.status : error.name === "TimeoutError" || error.name === "AbortError" ? "too slow" : "bad answer"));
         if (error.status === 429 || error.status === 503) busy = true;
         if (error.status === 401 || error.status === 403) break;
       }
     }
 
     if (!parsed) {
-      if (stage === "strong" && hasTicket) return respond({ retry: true });
+      if (stage === "strong" && hasTicket) return respond({ retry: true, steps });
       await releaseFailedAnalysis();
       return busy
         ? respond({ error: "Server is currently experiencing high demand. Please try again later." }, 503)
@@ -1031,7 +1073,7 @@ export default async (request) => {
     }
 
     // Hand the finished first look back to the page, which asks for the double-check next.
-    if (stage && !draft) return respond({ draft: await sealDraft({ parsed, used }) });
+    if (stage && !draft) return respond({ draft: await sealDraft({ parsed, used }), steps });
 
     if (task === "analyze") {
       parsed.fixes = Array.isArray(parsed.fixes) ? parsed.fixes : [];
@@ -1068,7 +1110,7 @@ export default async (request) => {
       if (fixes.length && timeLeft() > 9000) {
         try {
           const review = await callGemini({
-            model: used, level: "LOW", ms: Math.min(timeLeft() - 1500, 16000),
+            model: used, level: "LOW", ms: Math.min(timeLeft() - 1500, 24000),
             schema: object({
               checks: {
                 type: "ARRAY",
@@ -1116,7 +1158,7 @@ export default async (request) => {
       if (fixes.filter(usable).length < 3 && timeLeft() > 8000) {
         try {
           const extra = await callGemini({
-            model: used, level: "LOW", ms: Math.min(timeLeft() - 1500, 16000),
+            model: used, level: "LOW", ms: Math.min(timeLeft() - 1500, 24000),
             schema: object({ fixes: fixesSchema }),
             contents: [...parts, { text:
               "SECOND LOOK. The action is: " + String(parsed.action || "").slice(0, 200) + ". Already covered: " +
@@ -1266,7 +1308,7 @@ export default async (request) => {
       error: "Could not connect to Gemini. Please try again."
     }, 502);
   }
-};
+}
 
 function json(data, statusCode = 200, cookie = null) {
   const headers = {
