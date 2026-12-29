@@ -1206,12 +1206,15 @@ async function apiTask(body){
   var data=await response.json().catch(function(){return null});
   // An answer that is not JSON comes from the host, not from our code. The number says why.
   if(!data||typeof data!=="object"){console.warn("Server answered",response.status,"for",body.task,body.stage||"");throw cutOff("The server didn’t finish in time (code "+response.status+"). Please try again.")}
+  // Kept-alive answers carry their real status inside.
+  var status=body.keepAlive&&data.status||response.status,okay=status<400;
+  if(data.steps)data.steps.forEach(function(x){console.info("[AthleScan]",x)});
   if(data.guestLimit&&!authUser){guestLocked=true;quotaRemaining=0;upd()}
-  if(response.status===429&&data.retryAt){quotaRetryAt=data.retryAt;quotaRemaining=0;upd()}
-  if(!response.ok){
+  if(status===429&&data.retryAt){quotaRetryAt=data.retryAt;quotaRemaining=0;upd()}
+  if(!okay){
     // Netlify reports a stopped function as JSON with errorType or errorMessage, never "error".
-    if(!data.error&&response.status>=500)throw cutOff("The server didn’t finish in time (code "+response.status+"). Please try again.");
-    throw Error(cleanErr(data.error||(response.status===503?"Server is currently experiencing high demand. Please try again later.":"Request failed.")))}
+    if(!data.error&&status>=500)throw cutOff("The server didn’t finish in time (code "+status+"). Please try again.");
+    throw Error(cleanErr(data.error||(status===503?"Server is currently experiencing high demand. Please try again later.":"Request failed.")))}
   return data}
 $("account-toggle").onclick=function(){var panel=$("account-panel");panel.classList.toggle("hide");$("account-toggle").setAttribute("aria-expanded",String(!panel.classList.contains("hide")))};
 function closeAccount(){ $("account-panel").classList.add("hide");$("account-toggle").setAttribute("aria-expanded","false") }
@@ -1431,12 +1434,12 @@ function merge(a,b,per){
 function skillWords(){var t=$("focus").value.trim();if(!t||t.length>28)return "key moment";return /^[A-Z][a-z]/.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t}
 // One analysis is a few short requests. If the server cuts one off, a faster version takes over.
 async function runAnalysis(fr,reservationId,ticket,say){
-  var base={task:"analyze",reservationId:reservationId,ticket:ticket,sport:sport,prompt:mk(fr),images:fr.map(function(f){return f.ai||f.url}),framesStamped:fr.every(function(f){return !!f.ai}),frameNotes:fr.map(function(f){return f.burst+(f.pose?". Angles: "+f.pose:"")}),frameTimes:fr.map(function(f){return f.t.toFixed(2)})};
+  var base={task:"analyze",keepAlive:true,reservationId:reservationId,ticket:ticket,sport:sport,prompt:mk(fr),images:fr.map(function(f){return f.ai||f.url}),framesStamped:fr.every(function(f){return !!f.ai}),frameNotes:fr.map(function(f){return f.burst+(f.pose?". Angles: "+f.pose:"")}),frameTimes:fr.map(function(f){return f.t.toFixed(2)})};
   function step(extra){return apiTask(Object.assign({},base,extra))}
   // Only a cut-off request is worth repeating. A real answer, like "wrong clip", is final.
   function cut(e){if(!e||!e.cutOff)throw e;console.warn("Step was cut off, trying a faster one:",e.message)}
   // The AI does its first look in one go, so these follow the order it is told to work in.
-  var timers=[["Checking your setup, timing and balance…","52%",5000],["Looking for what to fix…","60%",10500],["Scoring your form…","68%",16500]].map(function(m){return setTimeout(function(){say(m[0],m[1])},m[2])});
+  var timers=[["Checking your setup, timing and balance…","52%",9000],["Looking for what to fix…","60%",19000],["Scoring your form…","68%",30000]].map(function(m){return setTimeout(function(){say(m[0],m[1])},m[2])});
   function stopTimers(){timers.forEach(clearTimeout)}
   say("Studying your form frame by frame…","45%");
   var got=null,stages=ticket?["strong","fast","quick"]:[null];
