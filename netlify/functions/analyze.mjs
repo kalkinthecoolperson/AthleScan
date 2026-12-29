@@ -188,16 +188,25 @@ export default async (request) => {
       }
 
       if (task === "train_start") {
+        const whole = (v, low, high) => Math.min(high, Math.max(low, Math.round(Number(v)) || low));
+        // Workouts have a length. Older 5-day plans do not.
+        const minutes = [15, 30, 60].includes(body.plan?.minutes) ? body.plan.minutes : null;
         const days = (Array.isArray(body.plan?.days) ? body.plan.days : []).slice(0, 7).map((d) => ({
           focus: str(d?.focus, 40),
           title: str(d?.title, 80) || str(d?.focus, 80),
           why: str(d?.why, 240),
           fix: Number.isInteger(d?.fix) && d.fix > 0 && d.fix < 6 ? d.fix : 0,
-          drills: (Array.isArray(d?.drills) ? d.drills : []).slice(0, 5).map((k) => ({
+          drills: (Array.isArray(d?.drills) ? d.drills : []).slice(0, 14).map((k) => ({
+            ...(minutes ? {
+              part: str(k?.part, 80),
+              fix: whole(k?.fix, 0, 5),
+              minutes: whole(k?.minutes, 1, 60),
+              rest: whole(k?.rest, 0, 300)
+            } : {}),
             name: str(k?.name, 80),
             how: str(k?.how, 400),
             reps: str(k?.reps, 40),
-            sets: Math.min(5, Math.max(1, Math.round(Number(k?.sets)) || 1))
+            sets: whole(k?.sets, 1, 6)
           })).filter((k) => k.name)
         })).filter((d) => d.drills.length);
 
@@ -231,7 +240,7 @@ export default async (request) => {
             focus: str(body.focus, 200),
             start_score: Number.isInteger(body.score) && body.score >= 0 && body.score <= 100 ? body.score : null,
             fixes: (Array.isArray(body.fixes) ? body.fixes : []).slice(0, 5).map((f) => str(f, 60)).filter(Boolean),
-            plan: { days, tip: str(body.plan.tip, 300) },
+            plan: { ...(minutes ? { minutes } : {}), days, tip: str(body.plan.tip, 300) },
             progress: days.map((d) => d.drills.map((k) => Array(k.sets).fill(false))),
             done_on: days.map(() => null)
           })
@@ -875,6 +884,24 @@ export default async (request) => {
     summary: text
   });
 
+  const workoutSchema = task !== "plan" || ![15, 30, 60].includes(body.minutes) ? null : object({
+    intro: text,
+    workouts: {
+      type: "ARRAY", minItems: 5, maxItems: 5,
+      items: object({
+        focus: text, title: text, why: text,
+        drills: {
+          type: "ARRAY",
+          items: object({
+            slot: { type: "INTEGER" }, name: text, reps: text,
+            seconds: { type: "INTEGER" }, rest: { type: "INTEGER" }, how: text
+          })
+        }
+      })
+    },
+    tip: text
+  });
+
   try {
     // Try the strongest model first. If it is busy, out of quota, too slow or
     // gives a broken answer, move to the next one instead of failing.
@@ -899,7 +926,7 @@ export default async (request) => {
       const began = Date.now();
       try {
         parsed = await callGemini({
-          model: attempt.model, contents: parts, schema: analysisSchema,
+          model: attempt.model, contents: parts, schema: analysisSchema || workoutSchema,
           level: attempt.level, ms: timeLeft() - attempt.keep
         });
         used = attempt.model;
