@@ -958,7 +958,7 @@ html body #out .tr-out .tr-vs{margin:12px 0}
 html body #v-train #tr-back.hide{display:none!important}
 html body #tr-view .tr-plan:not(.tr-add) :is(h3,p){text-align:left;margin-left:0;margin-right:0}
 html body #tr-view .tr-side .tr-big{text-align:left}
-@media(max-width:700px){html body #tr-view .tr-sets button{padding:8px 4px;font-size:14px;flex-basis:120px}}
+@media(max-width:700px){}
 .tr-wrap{position:relative;display:grid}
 html body #tr-view .tr-trash{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:#ff8a92;cursor:pointer}
 html body #tr-view .tr-trash:hover{background:#ff8a921f;color:#fff}html body #tr-view .tr-trash:disabled{opacity:.5;cursor:wait}
@@ -1028,6 +1028,10 @@ html body #v-train.tr-in #tr-back:not(.hide){margin-bottom:14px}
 }
 @media(max-width:400px){html body #tr-view .tr-counts{gap:12px;font-size:12.5px}.tr-streak{gap:9px}html body #tr-view .tr-streak small{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.tr-photo{transition:none}}
+/* Round set buttons, matching the site's other buttons. Long labels take their own row. */
+html body #tr-view .tr-sets button{flex:1 1 max-content;min-width:130px;max-width:100%;padding:8px 14px;border-radius:99px;font-weight:600;background:#1c090c;box-shadow:0 0 14px #e0202c1f}
+html body #tr-view .tr-sets button[aria-pressed=true]{background:linear-gradient(#ff5560,#c4121f) border-box;border-color:transparent;box-shadow:0 4px 16px #e0202c4d}
+@media(max-width:700px){html body #tr-view .tr-sets button{min-width:112px;padding:8px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -1611,7 +1615,7 @@ function trPlan(t){var box=trEl("div"),n=trNext(t),day=TR.day==null?trCurrent(t)
 t.plan.days.forEach(function(x,i){var k=trFull(t,i),b=trBtn("","",function(){TR.day=i;drawTrain(true)});b.disabled=n>-1&&i>n;b.dataset.k="d"+i;b.setAttribute("aria-label","Day "+(i+1)+", "+(x.focus||x.title)+(k?", done":""));trAttr(b,[trEl("i",null,k?"✓":i+1),document.createTextNode(x.focus||"Day "+(i+1))]);var li=trEl("li",(k?"done":i===n?"now":"")+(i===day?" view":""),b);if(i===day)b.setAttribute("aria-current","step");ol.appendChild(li)});box.appendChild(trHead(t,trEl("p",null,n<0?"All "+total+" days done.":"Tap each set when you finish it.")));box.appendChild(ol);
 if(n<0&&TR.day==null){box.appendChild(trEl("section","card tr-panel",trEl("h2",null,"Got better?"),trEl("p",null,"Analyze again to see."),trEl("div","tr-row",trBtn("btn","Analyze",function(){trAnalyze(t)}),trBtn("btn ghost","Repeat the plan",function(){t.progress=t.progress.map(function(a){return a.map(function(b){return b.map(function(){return false})})});t.done_on=t.done_on.map(function(){return null});trDirty[t.id]=1;drawTrain();trSave()})))); box.appendChild(trRemove(t));return box}
 var c=trEl("section","card",trEl("div","tr-dayhead",trEl("div",null,trEl("h2",null,"Day "+(day+1)+": "+d.title),trEl("p",null,d.why)),trRing(got,all.length)));
-d.drills.forEach(function(k,i){var s=t.progress[day][i],ok=s.every(Boolean),w=trEl("div","tr-sets");s.forEach(function(v,j){var label=(k.sets>1?"Set "+(j+1)+(k.reps?" · ":""):"")+(k.reps||(k.sets>1?"":"Done")),b=trBtn("",(v?"✓ ":"")+label,function(){trToggle(t,day,i,j)});b.setAttribute("aria-pressed",String(v));b.setAttribute("aria-label",k.name+", "+label);b.dataset.k="s"+day+"-"+i+"-"+j;w.appendChild(b)});c.appendChild(trEl("div","tr-drill"+(ok?" ok":""),trEl("i","tr-num",ok?"✓":i+1),trEl("div",null,trEl("h3",null,k.name),trEl("p",null,k.how),w)))});
+d.drills.forEach(function(k,i){var s=t.progress[day][i],ok=s.every(Boolean),w=trEl("div","tr-sets");s.forEach(function(v,j){var reps=(k.reps||"").replace(/\bseconds?\b/gi,"sec").replace(/\bminutes?\b/gi,"min"),label=(k.sets>1?"Set "+(j+1)+(reps?" · ":""):"")+(reps||(k.sets>1?"":"Done")),b=trBtn("",(v?"✓ ":"")+label,function(){trToggle(t,day,i,j)});b.setAttribute("aria-pressed",String(v));b.setAttribute("aria-label",k.name+", "+label);b.dataset.k="s"+day+"-"+i+"-"+j;w.appendChild(b)});c.appendChild(trEl("div","tr-drill"+(ok?" ok":""),trEl("i","tr-num",ok?"✓":i+1),trEl("div",null,trEl("h3",null,k.name),trEl("p",null,k.how),w)))});
 if(done){var last=n<0,others=TR.list.filter(function(o){return o!==t&&o.status==="active"&&trNext(o)>-1&&!trToday(o)}).length;
 c.appendChild(trEl("div","tr-done",trEl("h3",null,"Day "+(day+1)+" done!"),trEl("p",null,last?"That was the last one. Nice work.":"Come back tomorrow for Day "+(n+1)+", or start it now."+(others?" You have "+others+" more to train today.":"")),trEl("div","tr-row",last?trBtn("btn","Finish the plan",function(){openTraining(t.id)}):trBtn("btn","All training",function(){openTraining(null)}),!last&&trBtn("btn ghost","Start, Day "+(n+1),function(){TR.day=n;drawTrain();scrollTo({top:0})}))))}
 var side=trEl("aside","tr-side");
