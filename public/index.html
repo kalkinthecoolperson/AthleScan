@@ -1038,10 +1038,7 @@ html body #tr-view .tr-part+.tr-drill{margin-top:12px}
 html body #tr-view .tr-drill .tr-rest{color:#ffa3a8;font-size:14.5px}
 .wk-pick{max-width:640px;margin:24px auto 0;text-align:center}
 html body #out .wk-pick h2{margin:0 0 6px;font-size:clamp(24px,3vw,31px);text-align:center}html body #out .wk-pick>p{margin:0 auto 16px;text-align:center;color:#d9c3c6}
-.wk-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
-html body #out .wk-opts button{min-height:52px;border-radius:99px;border:1px solid #ff8a9240;background:#1c090c;color:#d9c3c6;font:inherit;font-size:16.5px;font-weight:600;cursor:pointer}
-html body #out .wk-opts button[aria-pressed=true]{background:linear-gradient(#ff5560,#c4121f) border-box;border-color:transparent;color:#fff;box-shadow:0 4px 16px #e0202c4d}
-html body #out .wk-opts button:disabled{opacity:.55;cursor:wait}#out .wk-pick :focus-visible,#out .wk-plan :focus-visible{outline:2px solid #ff8a92;outline-offset:3px}
+#out .wk-pick :focus-visible,#out .wk-plan :focus-visible{outline:2px solid #ff8a92;outline-offset:3px}
 html body #out .wk-pick .btn{margin:0 auto}
 html body #out .wk-plan>h2,html body #out .wk-plan>.wk-intro,html body #out .wk-plan>.note{text-align:center;margin-left:auto;margin-right:auto}
 .wk-plan details{margin-top:14px;border:1px solid #ff8a9226;border-radius:18px;background:#070203;text-align:left}
@@ -1065,7 +1062,7 @@ html body #out#out .wk-plan>h2{font-size:clamp(24px,3vw,31px)}
 <div class="hero-text"><h1>Analyze your technique.</h1>
 <p class="sub">Upload a short clip in any sport. Get feedback on your form and see how it compares to pro mechanics for free.</p>
 <div class="cta-row"><button class="btn" type="button" onclick="tab('analyze')">Start analyzing</button><button class="btn ghost" type="button" onclick="tab('how')">How it works</button></div>
-<div class="stats"><div><b>110+</b>Sports</div><div><b>12</b>Frames per<br>analysis</div><div><b>5</b>Workouts<br>per plan</div></div>
+<div class="stats"><div><b>110+</b>Sports</div><div><b>12</b>Frames per<br>analysis</div><div><b>1 hour</b>Practice<br>session</div></div>
 <p class="note home-credit">Created by Kalkin Deshpande, 2026</p>
 </div>
 <div class="sport-grid" tabindex="0" role="region" aria-label="Sports photo gallery"><figure class="sport-tile"><img style="object-position:50% 50%" src="images/basketball.webp" alt="Basketball" decoding="async" loading="eager"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/tennis.webp" alt="Tennis" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:23% 50%" src="images/soccer.webp" alt="Soccer" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/swimming.webp" alt="Swimming" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/golf.webp" alt="Golf" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/hockey.webp" alt="Hockey" decoding="async" loading="lazy"></figure><figure class="sport-tile"><img style="object-position:50% 50%" src="images/volleyball.webp" alt="Volleyball" decoding="async" loading="lazy"></figure></div>
@@ -1140,7 +1137,7 @@ html body #out#out .wk-plan>h2{font-size:clamp(24px,3vw,31px)}
 <section class="card"><h2>Upload a video</h2><p style="margin:0">A 5–30 second clip is uploaded or recorded and can be trimmed to the key movement. Optional notes provide additional context.</p></section>
 <section class="card"><h2>AI movement analysis</h2><p style="margin:0">AthleScan extracts key frames organized into movement sequences and uses visible body landmarks, when available, to help evaluate mechanics. The AI identifies the action and compares observable technique with established sport-specific principles.</p></section>
 <section class="card"><h2>Personalized technique feedback</h2><p style="margin:0">The analysis provides an estimated form score, movement breakdown, strengths and prioritized corrections. Where reliable visual evidence allows, circles highlight the relevant regions on video frames, accompanied by coaching cues and drills.</p></section>
-<section class="card"><h2>Practice and track progress</h2><p style="margin:0">You can turn the corrections into 5 workouts of 15, 30 or 60 minutes each. The dashboard allows athletes to review saved feedback and track technique scores over time. AI feedback complements coaching rather than replacing it.</p></section>
+<section class="card"><h2>Practice and track progress</h2><p style="margin:0">You can turn the corrections into a 1 hour practice session made of 5 short workouts. The dashboard allows athletes to review saved feedback and track technique scores over time. AI feedback complements coaching rather than replacing it.</p></section>
 </div>
 <button class="btn" onclick="tab('analyze')">Start analyzing</button></div>
 
@@ -1476,20 +1473,22 @@ analysisRunning=false;
 upd();
 };
 
-// ---- Practice plan: 5 workouts of 15, 30 or 60 minutes.
+// ---- Practice plan: one session, an hour in total, made of 5 short workouts.
 // Every workout has fixed time slots. The AI fills them with drills, and fitDrill sets the sets and rest so the time adds up.
-var WK_LENGTH=30;
-function wkSlots(minutes,n,fixes){
-  var out=[],count=fixes.length,others=[];
+var SESSION=60;
+function wkSlots(n,fixes){
+  var out=[],count=fixes.length;
   function add(part,mins,fix){out.push({part:part,minutes:mins,fix:fix||0})}
   function fixPart(f,mins){mins.forEach(function(m){add("Fix "+f+": "+fixes[f-1].area,m,f)})}
-  // The top fix is in every workout. The others take turns.
-  for(var i=0;i<count-1;i++)others.push(2+(n+i)%(count-1));
-  if(minutes===15){add("Warm-up",3);fixPart(1,[4,3]);add("Put it together",4);add("Cool down",1)}
-  else if(minutes===30){add("Warm-up",5);if(count>1){fixPart(1,[5,5]);fixPart(others[0],[4,3])}else fixPart(1,[6,6,5]);add("Put it together",6);add("Cool down",2)}
-  else{add("Warm-up",4);add("Warm-up",4);if(count>2){fixPart(1,[6,6,5]);fixPart(others[0],[6,6]);fixPart(others[1],[4,5])}else if(count>1){fixPart(1,[7,7,6]);fixPart(2,[6,6,6])}else fixPart(1,[8,8,8,7,7]);add("Put it together",6);add("Put it together",5);add("Cool down",3)}
+  // Workouts 1 to 4 go through the fixes in order. With fewer than 4, they start over and get harder.
+  if(n===0){add("Warm-up",6);fixPart(1,[5,5])}
+  else if(n===1)fixPart(1+1%count,[6,6]);
+  else if(n===2)fixPart(1+2%count,[5,5]);
+  else if(n===3){if(count>4){fixPart(4,[5]);fixPart(5,[5])}else fixPart(1+3%count,[5,5])}
+  else{add("Put it together",5);add("Put it together",4);add("Cool down",3)}
   return out;
 }
+function wkMinutes(d){return d.drills.reduce(function(a,k){return a+(k.minutes||0)},0)}
 function wkRest(s){return s>=60&&s%60===0?s/60+" min":s+" sec"}
 function fitDrill(k,slot){
   var T=slot.minutes*60,d={part:slot.part,fix:slot.fix,minutes:slot.minutes,name:String(k.name||"").trim(),how:String(k.how||"").trim(),sets:1,rest:0};
@@ -1504,54 +1503,49 @@ function fitDrill(k,slot){
   else if(/^\d+$/.test(reps))reps+=" reps";
   d.reps=reps.slice(0,40);return d;
 }
-function buildWorkouts(r,minutes,fixes){
+function buildWorkouts(r,fixes){
   var list=r&&(r.workouts||r.days);if(!Array.isArray(list)||list.length<5)throw Error("That plan came out incomplete. Please try again.");
-  return {intro:r.intro||"",tip:r.tip||"",minutes:minutes,days:list.slice(0,5).map(function(w,n){
-    var slots=wkSlots(minutes,n,fixes),got=Array.isArray(w&&w.drills)?w.drills:[],numbered=got.every(function(k){return k&&Number.isInteger(k.slot)});
+  return {intro:r.intro||"",tip:r.tip||"",minutes:SESSION,days:list.slice(0,5).map(function(w,n){
+    var slots=wkSlots(n,fixes),got=Array.isArray(w&&w.drills)?w.drills:[],numbered=got.every(function(k){return k&&Number.isInteger(k.slot)});
     var pairs=slots.map(function(s,i){var k=numbered?got.filter(function(x){return x.slot===i+1})[0]:got[i];return k&&String(k.name||"").trim()?{s:s,k:k}:{s:s}}),kept=pairs.filter(function(p){return p.k});
     // If the AI skips a slot, its minutes go to the drill closest to it, so the total stays right.
-    if(kept.length<slots.length-2||!kept.some(function(p){return p.s.fix===1}))throw Error("That plan came out incomplete. Please try again.");
+    if(kept.length<Math.max(1,slots.length-1)||!kept.some(function(p){return p.s.fix||p.s.part==="Put it together"}))throw Error("That plan came out incomplete. Please try again.");
     pairs.forEach(function(p,i){if(p.k)return;var best=null,far=1e9;pairs.forEach(function(q,j){if(!q.k)return;var dist=Math.abs(i-j)+(q.s.part===p.s.part?0:20)+(q.s.fix?0:10);if(dist<far){far=dist;best=q}});best.s.minutes+=p.s.minutes});
     return {focus:String(w.focus||"").trim(),title:String(w.title||w.focus||"Workout").trim(),why:String(w.why||"").trim(),fix:1,drills:kept.map(function(p){return fitDrill(p.k,p.s)})};
   })};
 }
-function wkPrompt(L,minutes,fixes,from,to){
-  from=from||0;to=to||5;
-  var steps=["learn the movement slowly with full control","add rhythm and the lead-in movement","add speed or power while keeping form","add a target, a decision or some pressure","use it like a real game or performance"],out=[];
-  for(var n=from;n<to;n++)out.push("Workout "+(n+1)+" ("+steps[n]+"): "+wkSlots(minutes,n,fixes).map(function(s,i){return "slot "+(i+1)+" = "+s.part+", "+s.minutes+" min"}).join("; "));
-  return "You are an experienced youth sports coach. Write "+(to-from)+" real "+minutes+" minute workouts"+(to-from<5?" (numbers "+(from+1)+" to "+to+" of a 5 workout plan)":"")+" for an athlete doing: "+L.sport+(L.r.action?" ("+L.r.action+")":"")+(L.focus?". They want to improve: "+L.focus.slice(0,200):"")+".\n\nWhat a video analysis found, most important first:\n"+fixes.map(function(x,i){return (i+1)+". "+x.area+": "+x.issue+" (cue: "+x.fix+")"}).join("\n")+
+function wkPrompt(L,fixes){
+  var steps=["get loose, then learn the most important fix slowly","build the next fix at an easy pace","more rhythm and speed","faster, with a target or some pressure","do the full skill like in a real game, then cool down"],out=[];
+  for(var n=0;n<5;n++)out.push("Workout "+(n+1)+" ("+steps[n]+"): "+wkSlots(n,fixes).map(function(s,i){return "slot "+(i+1)+" = "+s.part+", "+s.minutes+" min"}).join("; "));
+  return "You are an experienced youth sports coach. Write ONE practice session that lasts 1 hour in total. It is split into 5 short workouts done back to back on the same day, for an athlete doing: "+L.sport+(L.r.action?" ("+L.r.action+")":"")+(L.focus?". They want to improve: "+L.focus.slice(0,200):"")+".\n\nWhat a video analysis found, most important first:\n"+fixes.map(function(x,i){return (i+1)+". "+x.area+": "+x.issue+" (cue: "+x.fix+")"}).join("\n")+
   "\n\nFill every slot below with exactly one drill, in the same order, and give it that slot number.\n"+out.join("\n")+
-  "\n\nRules:\n- Fix slots: drills made for that exact fix and this exact skill, not general exercises. Drills in the same part must be different from each other and get more like the real skill.\n- Put it together: the full skill with only one or two cues to think about.\n- Warm-up: easy movement, then moves that get the joints for this skill ready. Name 2 to 4 moves in how. Cool down: easy movement and gentle stretches.\n- Each workout must be clearly harder than the one before, and must not repeat the same drills with the same numbers.\n- reps is ONE set only, like \"8 kicks\" or \"40 seconds\". Never write the number of sets. seconds is how long that one set really takes, between 20 and 75. rest is the seconds of rest after a set, between 15 and 90. More effort means more rest.\n- Safe for a young athlete: body weight and the normal gear for this sport only, no heavy weights, no risky moves, and no long stretch of hard jumping or all-out effort.\n- how: one or two short sentences a 12-year-old can follow without a coach.\n- focus: 1 or 2 words, like Basics or Power, different for each workout. title: 2 to 5 words. why: one short sentence. Use sentence case.\n- intro: one sentence about the plan. tip: one sentence about rest and safety.\n\nReply only with JSON: {\"intro\":\"\",\"workouts\":[{\"focus\":\"\",\"title\":\"\",\"why\":\"\",\"drills\":[{\"slot\":1,\"name\":\"\",\"reps\":\"\",\"seconds\":40,\"rest\":30,\"how\":\"\"}]}],\"tip\":\"\"}";
+  "\n\nRules:\n- Fix slots: drills made for that exact fix and this exact skill, not general exercises. Drills in the same part must be different from each other and get more like the real skill.\n- Put it together: the full skill with only one or two cues to think about.\n- Warm-up: easy movement, then moves that get the joints for this skill ready. Name 2 to 4 moves in how. Cool down: easy movement and gentle stretches.\n- The session should build up: each workout a bit harder or faster than the last, until the cool down. If a fix comes up in two workouts, the second time must use different, harder drills. Never repeat a drill.\n- It is a full hour, so keep the effort steady and leave energy for the end.\n- reps is ONE set only, like \"8 kicks\" or \"40 seconds\". Never write the number of sets. seconds is how long that one set really takes, between 20 and 75. rest is the seconds of rest after a set, between 15 and 90. More effort means more rest.\n- Safe for a young athlete: body weight and the normal gear for this sport only, no heavy weights, no risky moves, and no long stretch of hard jumping or all-out effort.\n- how: one or two short sentences a 12-year-old can follow without a coach.\n- focus: 1 or 2 words, like Basics or Power, different for each workout. title: 2 to 5 words. Never write the minutes yourself. why: one short sentence. Use sentence case.\n- intro: one sentence about the session. tip: one sentence about rest and safety.\n\nReply only with JSON: {\"intro\":\"\",\"workouts\":[{\"focus\":\"\",\"title\":\"\",\"why\":\"\",\"drills\":[{\"slot\":1,\"name\":\"\",\"reps\":\"\",\"seconds\":40,\"rest\":30,\"how\":\"\"}]}],\"tip\":\"\"}";
 }
 function planPicker(){
-  var c=el("section","card wk-pick"),g=el("div","wk-opts"),b=el("button","btn","Build my 5 workouts");b.type="button";
-  c.appendChild(el("h2",null,"Build your practice plan"));c.appendChild(el("p",null,"You get 5 workouts made from your fixes. How long should each one be?"));
-  g.setAttribute("role","group");g.setAttribute("aria-label","Workout length");
-  [15,30,60].forEach(function(m){var o=el("button",null,m+" min");o.type="button";o.setAttribute("aria-pressed",String(m===WK_LENGTH));o.onclick=function(){WK_LENGTH=m;[].forEach.call(g.children,function(x){x.setAttribute("aria-pressed",String(x===o))})};g.appendChild(o)});
-  b.onclick=function(){mkPlan(b,g)};c.appendChild(g);c.appendChild(b);return c;
+  var c=el("section","card wk-pick"),b=el("button","btn","Build my 1 hour session");b.type="button";
+  c.appendChild(el("h2",null,"Build your practice session"));c.appendChild(el("p",null,"One hour in total, made of 5 short workouts that cover your fixes."));
+  b.onclick=function(){mkPlan(b)};c.appendChild(b);return c;
 }
 function wkCard(r,L){
-  var c=el("div","card wk-plan");c.appendChild(el("h2",null,"Your 5 workouts"));c.appendChild(el("p","wk-intro",r.minutes+" minutes each. "+r.intro));
+  var c=el("div","card wk-plan");c.appendChild(el("h2",null,"Your 1 hour session"));c.appendChild(el("p","wk-intro","5 workouts, back to back. "+r.intro));
   r.days.forEach(function(d,i){var w=el("details"),s=el("summary"),name=el("span");if(!i)w.open=true;
-    name.appendChild(el("b",null,"Workout "+(i+1)+": "+d.title));name.appendChild(el("small",null,d.why));s.appendChild(name);s.appendChild(el("span","wk-min",r.minutes+" min"));w.appendChild(s);
+    name.appendChild(el("b",null,"Workout "+(i+1)+": "+d.title));name.appendChild(el("small",null,d.why));s.appendChild(name);s.appendChild(el("span","wk-min",wkMinutes(d)+" min"));w.appendChild(s);
     var part=null,ul=null;d.drills.forEach(function(k){
       if(k.part!==part){part=k.part;var h=el("div","wk-part");h.appendChild(el("h3",null,part));h.appendChild(el("span",null,trPartMin(d,part)+" min"));w.appendChild(h);ul=el("ul");w.appendChild(ul)}
       var li=el("li");li.appendChild(el("b",null,k.name));li.appendChild(el("span","wk-sets",trReps(k)+(k.sets>1?", rest "+wkRest(k.rest):"")));li.appendChild(el("p",null,k.how));ul.appendChild(li)});
     c.appendChild(w)});
   c.appendChild(el("p","note",r.tip||"Rest if anything hurts, and check with a coach."));c.appendChild(trStartButton(r,L));return c;
 }
-async function mkPlan(btn,group){var L=window.LAST,pc=$("plan"),minutes=WK_LENGTH,opts=group?[].slice.call(group.children):[];
-btn.disabled=true;opts.forEach(function(x){x.disabled=true});btn.textContent="Building your workouts…";pc.textContent="";
+async function mkPlan(btn){var L=window.LAST,pc=$("plan");
+btn.disabled=true;btn.textContent="Building your session…";pc.textContent="";
 try{var fixes=(L.r.fixes||[]).filter(function(x){return x&&x.area&&x.issue}).slice(0,5);
 if(!fixes.length)throw new Error("There are no fixes to build a plan from. Try another clip.");
-var ask=async function(){// A 60 minute plan is long, so it comes in two smaller requests at the same time.
-var cuts=minutes===60?[[0,3],[3,5]]:[[0,5]],got=await Promise.all(cuts.map(function(c){return apiTask({task:"plan",minutes:minutes,count:c[1]-c[0],prompt:wkPrompt(L,minutes,fixes,c[0],c[1])}).then(function(d){return d.result||{}})}));
-return buildWorkouts({intro:got[0].intro,tip:got[0].tip,workouts:[].concat.apply([],got.map(function(x,i){return (x.workouts||[]).slice(0,cuts[i][1]-cuts[i][0])}))},minutes,fixes)},r;
+var ask=async function(){var data=await apiTask({task:"plan",minutes:SESSION,prompt:wkPrompt(L,fixes)});return buildWorkouts(data.result,fixes)},r;
 try{r=await ask()}catch(e){if(!(e&&e.cutOff)&&!/incomplete/.test(e&&e.message||""))throw e;r=await ask()}
 if(window.LAST!==L||!pc.isConnected)return;
-var c=wkCard(r,L);pc.appendChild(c);c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});btn.textContent="Build new workouts"}
-catch(e){pc.appendChild(el("p","note",cleanErr((e&&e.message)||"Couldn’t build a plan. Try again.")));btn.textContent="Build my 5 workouts"}
-finally{btn.disabled=false;opts.forEach(function(x){x.disabled=false})}}
+var c=wkCard(r,L);pc.appendChild(c);c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});btn.textContent="Build a new session"}
+catch(e){pc.appendChild(el("p","note",cleanErr((e&&e.message)||"Couldn’t build a plan. Try again.")));btn.textContent="Build my 1 hour session"}
+finally{btn.disabled=false}}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 // Stage 5: estimate marker diameter from the existing area label only.
 function pinSize(area){
@@ -1723,6 +1717,8 @@ function trCurrent(t){var n=trNext(t);return n<0?t.progress.length-1:n}
 function trToday(t){return t.done_on.indexOf(trDate())>-1}
 function trStreak(){var set={};(TR.list||[]).forEach(function(t){(t.trained_on||[]).forEach(function(d){set[d]=1})});var d=trDate(),n=0;if(!set[d])d=trShift(d,-1);while(set[d]){n++;d=trShift(d,-1)}return n}
 function trPartMin(d,part){return d.drills.reduce(function(a,x){return a+(x.part===part?x.minutes:0)},0)}
+// One session adds up to its total time. Plans made just before this had 5 full-length workouts.
+function trSession(t){return !!t.plan.minutes&&t.plan.days.reduce(function(a,d){return a+wkMinutes(d)},0)===t.plan.minutes}
 function trUnit(t){return t.plan.minutes?"Workout":"Day"}
 function trCount(n,w){return n+" "+w+(n===1?"":"s")}
 function trFind(id){return (TR.list||[]).filter(function(t){return t.id===id})[0]}
@@ -1781,7 +1777,7 @@ v.appendChild(t?(t.status==="finished"?trResult(t):trPlan(t)):trHome());
 if(f){var b=v.querySelector('[data-k="'+f+'"]');if(b)b.focus({preventScroll:true})}}
 
 function trHome(){var box=trEl("div"),act=TR.list.filter(function(t){return t.status==="active"}),fin=TR.list.filter(function(t){return t.status==="finished"});
-if(!TR.list.length){box.appendChild(trEl("section","card tr-head tr-intro",trPhoto(),trEl("div","tr-headtext",trEl("h2",null,"No training yet"),trEl("p",null,"Analyze a video, build your practice plan, then tap Start training."),trEl("div","tr-row",trBtn("btn","Analyze a video",function(){tab("analyze")})))));return box}
+if(!TR.list.length){box.appendChild(trEl("section","card tr-head tr-intro",trPhoto(),trEl("div","tr-headtext",trEl("h2",null,"No training yet"),trEl("p",null,"Analyze a video, build your practice session, then tap Start training."),trEl("div","tr-row",trBtn("btn","Analyze a video",function(){tab("analyze")})))));return box}
 var wk=trWeek(),st=trStreak();
 box.appendChild(trEl("section","card tr-sum",trEl("div","tr-streak",trEl("b",null,st),trEl("span",null,trEl("strong",null,"day streak"),trEl("small",null,wk.today?"You trained today.":st?"Train today to keep it.":"Train today to start one."))),wk.el,trEl("div","tr-counts",trEl("div",null,trEl("b",null,act.length),"in progress"),trEl("div",null,trEl("b",null,fin.length),"finished"))));
 function rank(t){var n=trNext(t),c=trCurrent(t),f=trFlat(t,c);return n<0?2:f.some(Boolean)?0:trToday(t)?3:1}
@@ -1793,17 +1789,17 @@ if(fin.length){box.appendChild(trEl("h2","tr-sec","Finished"));var l=trEl("secti
 return box}
 function trCard(t,big){var n=trNext(t),c=trCurrent(t),begun=trFlat(t,c).some(Boolean),dots=trEl("div","tr-dots");
 t.progress.forEach(function(_,i){dots.appendChild(trEl("i",trFull(t,i)?"on":i===n?"at":""))});dots.setAttribute("role","img");dots.setAttribute("aria-label",t.progress.filter(function(_,i){return trFull(t,i)}).length+" of "+t.progress.length+" days done");
-return trEl("div","tr-wrap",trAttr(trBtn("card tr-plan"+(big?" tr-hero":""),"",function(){openTraining(t.id)}),[trPhoto(t),trEl("small",null,(big&&n>-1?"Up next: ":"")+t.sport),trEl("h3",null,t.skill),trEl("p",null,n<0?"Got better? Analyze again to see.":t.plan.days[c].title+(t.plan.minutes?", "+t.plan.minutes+" min":"")),dots,trEl("span","tr-go",n<0?"Analyze":begun?trUnit(t)+" "+(c+1)+", continue":"Start, "+trUnit(t)+" "+(c+1))]),trTrash(t))}
+return trEl("div","tr-wrap",trAttr(trBtn("card tr-plan"+(big?" tr-hero":""),"",function(){openTraining(t.id)}),[trPhoto(t),trEl("small",null,(big&&n>-1?"Up next: ":"")+t.sport),trEl("h3",null,t.skill),trEl("p",null,n<0?"Got better? Analyze again to see.":t.plan.days[c].title+(t.plan.minutes?", "+wkMinutes(t.plan.days[c])+" min":"")),dots,trEl("span","tr-go",n<0?"Analyze":begun?trUnit(t)+" "+(c+1)+", continue":"Start, "+trUnit(t)+" "+(c+1))]),trTrash(t))}
 function trHead(t,more){return trEl("header","card tr-head",trPhoto(t),trEl("div","tr-headtext",trEl("small",null,t.sport),trEl("h1",null,t.skill),more))}
 function trAttr(node,kids){node.textContent="";kids.forEach(function(k){node.appendChild(k)});return node}
 
 function trPlan(t){var box=trEl("div"),n=trNext(t),day=TR.day==null?trCurrent(t):TR.day,ol=trEl("ol","tr-days"),d=t.plan.days[day],all=trFlat(t,day),got=all.filter(Boolean).length,done=got===all.length,total=t.plan.days.length;
-t.plan.days.forEach(function(x,i){var k=trFull(t,i),b=trBtn("","",function(){TR.day=i;drawTrain(true)});b.disabled=n>-1&&i>n;b.dataset.k="d"+i;b.setAttribute("aria-label",trUnit(t)+" "+(i+1)+", "+(x.focus||x.title)+(k?", done":""));trAttr(b,[trEl("i",null,k?"✓":i+1),document.createTextNode(x.focus||trUnit(t)+" "+(i+1))]);var li=trEl("li",(k?"done":i===n?"now":"")+(i===day?" view":""),b);if(i===day)b.setAttribute("aria-current","step");ol.appendChild(li)});box.appendChild(trHead(t,trEl("p",null,n<0?"All "+total+" "+trUnit(t).toLowerCase()+"s done.":"Tap each set when you finish it.")));box.appendChild(ol);
-if(n<0&&TR.day==null){box.appendChild(trEl("section","card tr-panel",trEl("h2",null,"Got better?"),trEl("p",null,"Analyze again to see."),trEl("div","tr-row",trBtn("btn","Analyze",function(){trAnalyze(t)}),trBtn("btn ghost","Repeat the plan",function(){t.progress=t.progress.map(function(a){return a.map(function(b){return b.map(function(){return false})})});t.done_on=t.done_on.map(function(){return null});trDirty[t.id]=1;drawTrain();trSave()})))); box.appendChild(trRemove(t));return box}
-var c=trEl("section","card",trEl("div","tr-dayhead",trEl("div",null,trEl("h2",null,trUnit(t)+" "+(day+1)+": "+d.title),trEl("p",null,(t.plan.minutes?t.plan.minutes+" minutes. ":"")+d.why)),trRing(got,all.length)));
+t.plan.days.forEach(function(x,i){var k=trFull(t,i),b=trBtn("","",function(){TR.day=i;drawTrain(true)});b.disabled=n>-1&&i>n;b.dataset.k="d"+i;b.setAttribute("aria-label",trUnit(t)+" "+(i+1)+", "+(x.focus||x.title)+(k?", done":""));trAttr(b,[trEl("i",null,k?"✓":i+1),document.createTextNode(x.focus||trUnit(t)+" "+(i+1))]);var li=trEl("li",(k?"done":i===n?"now":"")+(i===day?" view":""),b);if(i===day)b.setAttribute("aria-current","step");ol.appendChild(li)});box.appendChild(trHead(t,trEl("p",null,n<0?"All "+total+" "+trUnit(t).toLowerCase()+"s done.":(trSession(t)?"1 hour in total. ":"")+"Tap each set when you finish it.")));box.appendChild(ol);
+if(n<0&&TR.day==null){box.appendChild(trEl("section","card tr-panel",trEl("h2",null,"Got better?"),trEl("p",null,"Analyze again to see."),trEl("div","tr-row",trBtn("btn","Analyze",function(){trAnalyze(t)}),trBtn("btn ghost",trSession(t)?"Do the session again":"Repeat the plan",function(){t.progress=t.progress.map(function(a){return a.map(function(b){return b.map(function(){return false})})});t.done_on=t.done_on.map(function(){return null});trDirty[t.id]=1;drawTrain();trSave()})))); box.appendChild(trRemove(t));return box}
+var c=trEl("section","card",trEl("div","tr-dayhead",trEl("div",null,trEl("h2",null,trUnit(t)+" "+(day+1)+": "+d.title),trEl("p",null,(t.plan.minutes?wkMinutes(d)+" minutes. ":"")+d.why)),trRing(got,all.length)));
 var part=null;d.drills.forEach(function(k,i){if(k.part&&k.part!==part){part=k.part;c.appendChild(trEl("div","tr-part",trEl("h3",null,part),trEl("span",null,trPartMin(d,part)+" min")))}var s=t.progress[day][i],ok=s.every(Boolean),w=trEl("div","tr-sets");s.forEach(function(v,j){var reps=(k.reps||"").replace(/\bseconds?\b/gi,"sec").replace(/\bminutes?\b/gi,"min"),label=(k.sets>1?"Set "+(j+1)+(reps?" · ":""):"")+(reps||(k.sets>1?"":"Done")),b=trBtn("",(v?"✓ ":"")+label,function(){trToggle(t,day,i,j)});b.setAttribute("aria-pressed",String(v));b.setAttribute("aria-label",k.name+", "+label);b.dataset.k="s"+day+"-"+i+"-"+j;w.appendChild(b)});c.appendChild(trEl("div","tr-drill"+(ok?" ok":""),trEl("i","tr-num",ok?"✓":i+1),trEl("div",null,trEl("h3",null,k.name),trEl("p",null,k.how),k.rest>0&&k.sets>1&&trEl("p","tr-rest","Rest "+wkRest(k.rest)+" between sets"),w)))});
 if(done){var last=n<0,others=TR.list.filter(function(o){return o!==t&&o.status==="active"&&trNext(o)>-1&&!trToday(o)}).length;
-c.appendChild(trEl("div","tr-done",trEl("h3",null,trUnit(t)+" "+(day+1)+" done!"),trEl("p",null,last?"That was the last one. Nice work.":(t.plan.minutes?"Workout "+(n+1)+" is ready whenever you are. Rest first if you’re tired.":"Come back tomorrow for Day "+(n+1)+", or start it now.")+(others?" You have "+others+" more to train today.":"")),trEl("div","tr-row",last?trBtn("btn","Finish the plan",function(){openTraining(t.id)}):trBtn("btn","All training",function(){openTraining(null)}),!last&&trBtn("btn ghost","Start, "+trUnit(t)+" "+(n+1),function(){TR.day=n;drawTrain();scrollTo({top:0})}))))}
+c.appendChild(trEl("div","tr-done",trEl("h3",null,trUnit(t)+" "+(day+1)+" done!"),trEl("p",null,last?(trSession(t)?"That’s the whole hour. Nice work.":"That was the last one. Nice work."):(trSession(t)?"Catch your breath and get some water, then start Workout "+(n+1)+".":t.plan.minutes?"Workout "+(n+1)+" is ready whenever you are. Rest first if you’re tired.":"Come back tomorrow for Day "+(n+1)+", or start it now.")+(others?" You have "+others+" more to train today.":"")),trEl("div","tr-row",last?trBtn("btn",trSession(t)?"Finish the session":"Finish the plan",function(){openTraining(t.id)}):trBtn(trSession(t)?"btn ghost":"btn","All training",function(){openTraining(null)}),!last&&trBtn(trSession(t)?"btn":"btn ghost","Start, "+trUnit(t)+" "+(n+1),function(){TR.day=n;drawTrain();scrollTo({top:0})}))))}
 var side=trEl("aside","tr-side");
 if((t.fixes||[]).length){var ul=trEl("ul","tr-fixes");t.fixes.forEach(function(x,i){ul.appendChild(trEl("li",null,x,t.plan.days.some(function(p,j){return trFull(t,j)&&(t.plan.minutes?p.drills.some(function(k){return k.fix===i+1}):p.fix===i+1)})&&trEl("span",null,"Practiced")))});side.appendChild(trEl("section","card",trEl("h2",null,"What you’re fixing"),ul))}
 side.appendChild(trEl("section","card",trEl("h2",null,t.result?"Your score":"Starting score"),trEl("div","tr-big",t.start_score==null?"—":t.start_score,t.result&&" → ",t.result&&trEl("span",null,t.result.score)),t.start_score!=null&&trTrack(t.start_score,t.result?t.result.score:null),trEl("p",null,"Got better? Analyze again to see."),trBtn("btn ghost","Analyze",function(){trAnalyze(t)})));
