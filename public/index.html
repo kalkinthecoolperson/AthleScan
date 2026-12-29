@@ -1551,8 +1551,9 @@ try{var i=new Image();i.src=pick.url;await i.decode();var c=document.createEleme
 for(var q=.8;q>.2;q-=.12){var u=c.toDataURL("image/jpeg",q);if(u.length<150000)return u}}catch(e){console.warn("Training photo skipped",e)}return null}
 function trRing(got,all){var d=trEl("div","tr-ring"+(got===all?" full":""),trEl("b",null,got===all?"✓":got+"/"+all),trEl("small",null,got===all?"done":"sets"));d.style.setProperty("--p",got/all*100+"%");d.setAttribute("role","img");d.setAttribute("aria-label",got+" of "+all+" sets done");return d}
 function trTrack(a,b){var d=trEl("div","tr-track"),lo=b==null?0:Math.min(a,b),hi=b==null?a:Math.max(a,b);d.setAttribute("aria-hidden","true");if(b!=null){var base=trEl("i","base");base.style.width=lo+"%";d.appendChild(base)}var i=trEl("i",b!=null&&b<a?"down":"");i.style.left=lo+"%";i.style.width=hi-lo+"%";d.appendChild(i);return d}
-function trWeek(){var set={},today=trDate(),dow=(new Date().getDay()+6)%7,ol=trEl("ol","tr-week");(TR.list||[]).forEach(function(t){(t.trained_on||[]).forEach(function(d){set[d]=1})});
-["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].forEach(function(n,i){var d=trShift(today,i-dow),li=trEl("li",(set[d]?"on":"")+(d===today?" today":""),trEl("i",null,set[d]?"✓":""),trEl("span",null,n.slice(0,1)));li.setAttribute("aria-label",n+(set[d]?", trained":"")+(d===today?", today":""));ol.appendChild(li)});return {el:ol,today:!!set[today]}}
+// Seven streak days at a time: 1 to 7, then 8 to 14, and so on.
+function trWeek(){var st=trStreak(),today=(TR.list||[]).some(function(t){return (t.trained_on||[]).indexOf(trDate())>-1}),now=today?st:st+1,first=Math.floor((now-1)/7)*7+1,ol=trEl("ol","tr-week");
+for(var n=first;n<first+7;n++){var on=n<=st,li=trEl("li",(on?"on":"")+(n===now?" today":""),trEl("i",null,on?"✓":""),trEl("span",null,n));li.setAttribute("aria-label","Streak day "+n+(on?", done":"")+(n===now?", today":""));ol.appendChild(li)}return {el:ol,today:today}}
 
 async function loadTrain(){var user=authUser;
 if(!user){TR.list=null;TR.open=null;drawTrain();return}
