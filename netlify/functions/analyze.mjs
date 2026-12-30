@@ -831,8 +831,8 @@ async function handle(request, body) {
   const timeLeft = () => deadline - Date.now();
 
   const lite = "gemini-3.5-flash-lite";
-  const strong = process.env.GEMINI_MODEL || "gemini-4-hydrogen";
-  const backup = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.6-flash";
+  const strong = process.env.GEMINI_MODEL || "gemini-helium";
+  const backup = process.env.GEMINI_FALLBACK_MODEL || "gemini-4-hydrogen";
 
   async function callGemini({ model, contents, schema, level, ms }) {
     const response = await fetch(
