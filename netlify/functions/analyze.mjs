@@ -721,7 +721,7 @@ async function handle(request, body) {
     "- Ignore body shape, clothing, background and video quality.",
     "",
     "FIXES",
-    "- Give 4 or 5 when the frames support it, and never fewer than 3. Each must be a different problem, not the same one reworded or its side effect.",
+    "- Always give 5. Start with the real faults. If there are fewer than 5, fill up with the most useful refinements and mark those low. Each must be a different problem, not the same one reworded or its side effect.",
     "- Set confidence honestly. high: plainly visible. medium: visible, but the angle or timing leaves some doubt. low: a guess or a general refinement. Never raise confidence to fill the list.",
     "- componentImportance: primary, secondary or supporting for this action. faultSize: major, moderate or minor for this athlete.",
     "- frame: the one image that shows the fault best. Its number is printed in the black box in the top-left corner, or in the label just before the image. candidateFrames: every frame that shows it.",
@@ -922,6 +922,7 @@ async function handle(request, body) {
 
   const fixesSchema = {
     type: "ARRAY",
+    minItems: 3,
     maxItems: 5,
     items: object({
       area: text,
@@ -947,7 +948,7 @@ async function handle(request, body) {
   const phasesSchema = {
     type: "ARRAY",
     items: object({
-      frame: { type: "INTEGER" }, phase: text, observation: text,
+      printedNumber: { type: "INTEGER" }, different: text, phase: text, observation: text,
       confidence: choice("high", "medium", "low")
     })
   };
@@ -1014,12 +1015,40 @@ async function handle(request, body) {
           { model: lite, level: "LOW", keep: 0, need: 6000 }
         ];
 
-    // The frame-by-frame breakdown is simple, so the fast model writes it at the same time.
+    // The frame-by-frame breakdown. Neighboring frames look almost the same, so each request
+    // only gets 4 of them and has to read the number printed on every picture it describes.
+    async function describeFrames(first) {
+      const numbers = images.map((_, i) => i + 1).slice(first, first + 4);
+      const shots = parts.slice(1 + first * 2, 1 + (first + numbers.length) * 2);
+      const answer = await callGemini({
+        model: lite, level: "MEDIUM", ms: timeLeft() - 500, schema: object({ phases: phasesSchema }),
+        contents: [
+          { text: prompt.slice(0, 6000) },
+          ...shots,
+          { text:
+            `Now describe ONLY the ${numbers.length} pictures above, numbers ${numbers.join(", ")}: one entry each, in order. Only fill phases. ` +
+            "They are fractions of a second apart, so do each one separately: look at it, read its number, describe it, then go to the next. " +
+            "printedNumber: the number in the black box in its top-left corner. " +
+            "different: what is different in this picture from the one before it, in at most 12 words. " +
+            "phase: a 1 to 3 word name for this exact moment, like Backswing. " +
+            "observation: where the arms, legs and ball (or gear) are in THIS picture, in at most 16 words, speaking to the athlete as you. " +
+            "Never describe what is about to happen or just happened. Only say contact, landing or release if this picture shows it."
+          }
+        ]
+      });
+      const list = Array.isArray(answer.phases) ? answer.phases.slice(0, numbers.length) : [];
+      // Trust the printed numbers when they make sense. Otherwise go by the order.
+      const read = list.map((x) => x?.printedNumber);
+      const sound = read.every((n) => numbers.includes(n)) && new Set(read).size === read.length;
+      if (!sound && list.length !== numbers.length) return [];
+      return list.map((x, i) => ({
+        frame: sound ? read[i] : numbers[i], phase: x?.phase, observation: x?.observation, confidence: x?.confidence
+      }));
+    }
     const phasesReady = task === "analyze" && !draft && stage !== "quick"
-      ? callGemini({
-          model: lite, level: "LOW", ms: timeLeft() - 500, schema: object({ phases: phasesSchema }),
-          contents: [...parts, { text: "Only fill phases for now: one entry for every frame, in order. phase is a 1 to 3 word name for that moment, like Backswing." }]
-        }).then((x) => x.phases, (error) => { console.warn("Breakdown skipped:", error.message); return []; })
+      ? Promise.all([0, 4, 8].filter((first) => first < images.length).map((first) =>
+          describeFrames(first).catch((error) => { console.warn("Breakdown part skipped:", error.message); return []; })
+        )).then((groups) => groups.flat())
       : null;
 
     let parsed = draft?.parsed || null;
@@ -1106,6 +1135,20 @@ async function handle(request, body) {
       let fixes = found;
       let removed = 0;
 
+      // Spare ideas, made at the same time as the double-check, in case it leaves fewer than 3 fixes.
+      const already = () => found.map((f) => `${f.area}: ${f.issue}`).join("; ").slice(0, 1500) || "nothing";
+      const spareReady = timeLeft() > 6000
+        ? callGemini({
+            model: lite, level: "LOW", ms: timeLeft() - 1500,
+            schema: object({ fixes: fixesSchema }),
+            contents: [...parts, { text:
+              "EXTRA IDEAS. The action is: " + String(parsed.action || "").slice(0, 200) + ". Already covered: " + already() + ". " +
+              "Give exactly 3 different refinements for body parts or moments that are not covered yet. " +
+              "They can be small, but each must match what its frame really shows. Return only these 3."
+            }]
+          }).then((x) => prepare(x.fixes), (error) => { console.warn("Spare ideas skipped:", error.message); return []; })
+        : Promise.resolve([]);
+
       // Double-check: look at the frames again with one question, is each claim really true?
       if (fixes.length && timeLeft() > 9000) {
         try {
@@ -1116,22 +1159,24 @@ async function handle(request, body) {
                 type: "ARRAY",
                 items: object({
                   fix: { type: "INTEGER" },
+                  frame: { type: "INTEGER" },
                   seen: text,
                   verdict: choice("confirmed", "unclear", "wrong"),
-                  frame: { type: "INTEGER" },
                   box_2d: box
                 })
               }
             }),
             contents: [...parts, { text:
               "DOUBLE-CHECK. Do not write a new analysis. Another coach made the claims below about these frames (" +
-              String(parsed.action || "").slice(0, 160) + "). Test each one as a strict, independent reviewer.\n" +
+              String(parsed.action || "").slice(0, 160) + "). Test each one as a careful, independent reviewer.\n" +
               fixes.map((f, i) => `${i + 1}. [frame ${f.frame}, ${f.bodyPart}] ${f.issue} Evidence given: ${f.evidence}`).join("\n").slice(0, 5000) +
-              "\nFor each: in seen, state in under 20 words what that body part is really doing in the image. Then set verdict. " +
-              "confirmed: the image shows it and it is a real fault at that moment. " +
-              "wrong: the image shows otherwise, it is the wrong side or body part, or it is normal for that phase. " +
-              "unclear: hidden, blurred or the angle cannot show it. " +
-              "Set frame to the image that shows it best, and box_2d to a tight box around the body part in that image."
+              "\nFor each claim, in this order. " +
+              "frame: the given number may be off by one or two, so compare that picture with the ones just before and after it, and give the number printed on the one that shows the claim best. " +
+              "seen: one sentence of at most 25 words, speaking to the athlete as you, saying what that body part is doing in exactly that picture. Describe only what is visible there. " +
+              "verdict: confirmed if that picture shows it and it is a real fault or a useful refinement at that moment. " +
+              "wrong only if the pictures clearly show otherwise, it is the wrong side or body part, or it is correct technique for that phase. " +
+              "unclear if it is hidden, blurred or the angle cannot show it. " +
+              "box_2d: a tight box around the body part in that picture."
             }]
           });
           const verdicts = new Map((Array.isArray(review.checks) ? review.checks : []).map((c) => [c?.fix, c]));
@@ -1144,6 +1189,8 @@ async function handle(request, body) {
               const moved = check.frame !== f.frame;
               const old = { x: f.x, y: f.y };
               f.frame = check.frame;
+              // The words under a frame must describe that same frame.
+              if (word(check.seen)) f.evidence = check.seen.trim().slice(0, 300);
               placeBox(f, check.box_2d);
               if (f.x === null && !moved) Object.assign(f, old);
             }
@@ -1162,8 +1209,8 @@ async function handle(request, body) {
             schema: object({ fixes: fixesSchema }),
             contents: [...parts, { text:
               "SECOND LOOK. The action is: " + String(parsed.action || "").slice(0, 200) + ". Already covered: " +
-              (found.map((f) => `${f.area}: ${f.issue}`).join("; ").slice(0, 1500) || "nothing") + ". " +
-              "Find up to 3 different things this athlete could improve, in body parts or phases not covered above. " +
+              already() + ". " +
+              "Find 3 different things this athlete could improve, in body parts or phases not covered above. " +
               "Small refinements are fine. Follow every rule, and use low confidence for anything you cannot clearly see. Return only the new fixes."
             }]
           });
@@ -1171,6 +1218,49 @@ async function handle(request, body) {
           fixes.push(...prepare(extra.fixes).filter((f) => !known.has(word(f.issue)) && known.add(word(f.issue))));
         } catch (error) {
           console.warn("Second look skipped:", error.message);
+        }
+      }
+
+      // Still fewer than 3: use the spare ideas, marked as unsure because nobody double-checked them.
+      if (fixes.length < 3) {
+        const spare = await Promise.race([
+          spareReady, new Promise((done) => setTimeout(done, Math.max(0, timeLeft() - 500), []))
+        ]);
+        const known = new Set([...found, ...fixes].flatMap((f) => [word(f.issue), word(f.area)]));
+        for (const f of spare) {
+          if (fixes.length >= 3) break;
+          if (known.has(word(f.issue)) || known.has(word(f.area))) continue;
+          known.add(word(f.issue)).add(word(f.area));
+          f.confidence = "low";
+          fixes.push(f);
+        }
+      }
+
+      // Last resort, so there are always 3: honest "sharpen this next" cards from the parts it reviewed.
+      if (fixes.length < 3) {
+        const covered = new Set(fixes.map((f) => word(f.area)));
+        const review = (Array.isArray(parsed.componentReview) ? parsed.componentReview : [])
+          .filter((c) => word(c?.component) && c.status === "sound");
+        const names = [
+          ...review,
+          ...(Array.isArray(parsed.keyComponents) ? parsed.keyComponents : []).map((component) => ({ component })),
+          { component: "Balance" }, { component: "Timing" }, { component: "Finish" }
+        ];
+        for (const c of names) {
+          if (fixes.length >= 3) break;
+          const area = String(c.component || "").trim().slice(0, 60);
+          if (!area || covered.has(word(area))) continue;
+          covered.add(word(area));
+          fixes.push({
+            area, bodyPart: "other", x: null, y: null, visibility: "clear", confidence: "low",
+            frame: validFrame(c.frame) ? c.frame : Math.ceil(images.length / 2),
+            evidence: word(c.observation) ? c.observation.trim() : "No clear mistake was visible here.",
+            issue: "No clear mistake here. This is the next thing to sharpen.",
+            criterion: "Good technique looks the same on every try.",
+            fix: "On your next few tries, think about only this one thing.",
+            drill: "Do 10 slow reps with full control, then 5 at normal speed.",
+            componentImportance: "supporting", faultSize: "minor"
+          });
         }
       }
 
@@ -1245,6 +1335,7 @@ async function handle(request, body) {
         view: parsed.cameraView,
         found: found.length,
         removedByDoubleCheck: removed,
+        phases: Array.isArray(parsed.phases) ? parsed.phases.length : 0,
         solid: solid.length,
         unsure: unsure.length,
         circles: parsed.fixes.filter((f) => f.x !== null).length,
