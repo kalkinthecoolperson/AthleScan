@@ -1343,7 +1343,14 @@ async function frames(n,say){
  say=say||function(){};
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
  const src=URL.createObjectURL(file);const wait=(event,action)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>{cleanup();reject(Error('Video decoding timed out.'))},8000);function cleanup(){clearTimeout(timer);v.removeEventListener(event,ok);v.removeEventListener('error',bad)}function ok(){cleanup();resolve()}function bad(){cleanup();reject(Error('Could not decode video.'))}v.addEventListener(event,ok);v.addEventListener('error',bad);action()});
- const go=t=>wait('seeked',()=>{v.currentTime=t});
+ // Browsers can say a jump is finished before the new picture is really there. Wait for the picture itself.
+ let misses=0;const pause=ms=>new Promise(r=>setTimeout(r,ms));
+ const go=async t=>{let at=null,shown=null,id=0;const watch=v.requestVideoFrameCallback&&misses<3;
+  if(watch)shown=new Promise(r=>{id=v.requestVideoFrameCallback((_,m)=>{at=m.mediaTime;r()})});
+  await wait('seeked',()=>{v.currentTime=t});
+  if(watch){await Promise.race([shown,pause(150)]);if(at===null){misses++;v.cancelVideoFrameCallback(id)}else misses=0}
+  if(!watch||at===null)await pause(40);
+  return at};
  let pose=null;try{
  await wait('loadeddata',()=>{v.src=src});
  const start=window.T0||0,end=Math.min(v.duration,window.T1||30);if(!(end>start))throw Error('Select a valid clip.');
@@ -1374,10 +1381,15 @@ async function frames(n,say){
  }catch(e){console.warn('Motion scan failed; using even spacing',e);peak=-1}
  say("Picking the best 12 frames…","26%");
  const chosen=[];
- for(const p of pickTimes(peak,start,end,sure)){await go(p.t);x.drawImage(v,0,0,c.width,c.height);
+ // Each moment is photographed once, in high quality. What people see and what the AI sees both come from that one photo.
+ const full=document.createElement('canvas'),fk=Math.min(1,2160/Math.max(vw,vh));full.width=Math.round(vw*fk);full.height=Math.round(vh*fk);const fx=full.getContext('2d');
+ for(const p of pickTimes(peak,start,end,sure)){const at=await go(p.t);fx.drawImage(v,0,0,full.width,full.height);x.drawImage(full,0,0,c.width,c.height);
+  const photo=await new Promise(r=>full.toBlob(r,'image/jpeg',.94));
+  // Use the time of the picture that was really shown.
+  if(Number.isFinite(at)&&Math.abs(at-p.t)<.2)p.t=at;if(chosen.length)p.t=Math.max(p.t,chosen[chosen.length-1].t);
   let url=jpegUnder(c,LIMIT);
   for(let factor=.8;!url&&factor>.05;factor*=.75){const r=document.createElement('canvas');r.width=Math.max(1,Math.floor(c.width*factor));r.height=Math.max(1,Math.floor(c.height*factor));r.getContext('2d').drawImage(c,0,0,r.width,r.height);url=jpegUnder(r,LIMIT)}
-  if(!url)throw Error('Could not prepare a video frame. Try a smaller clip.');chosen.push({t:p.t,url,burst:p.burst})}
+  if(!url)throw Error('Could not prepare a video frame. Try a smaller clip.');chosen.push({t:p.t,url,burst:p.burst,photo})}
  let area=null;
  say("Tracking your body position…","34%");
  try{const vision=await Promise.race([import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm'),new Promise((_,r)=>setTimeout(()=>r(Error('Pose load timeout')),4000))]);const resolver=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');pose=await vision.PoseLandmarker.createFromOptions(resolver,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'IMAGE',numPoses:3});
@@ -1387,10 +1399,11 @@ async function frames(n,say){
  }catch(e){console.warn('Pose unavailable; using images',e);chosen.forEach(f=>{delete f.pose})}
  if(area){say("Zooming in on you…","40%");try{
   const sw=area.w*vw,sh=area.h*vh,k=Math.min(1.6,1280/Math.max(sw,sh)),z=document.createElement('canvas');z.width=Math.round(sw*k);z.height=Math.round(sh*k);const zx=z.getContext('2d');zx.imageSmoothingQuality='high';const close=[];
-  for(const f of chosen){await go(f.t);zx.drawImage(v,area.x*vw,area.y*vh,sw,sh,0,0,z.width,z.height);const u=jpegUnder(z,LIMIT);if(!u)throw Error('Zoomed frame too large');close.push(u)}
+  for(const f of chosen){if(!f.photo)throw Error('No photo to zoom');const link=URL.createObjectURL(f.photo),im=new Image();try{im.src=link;await im.decode();zx.drawImage(im,area.x*im.naturalWidth,area.y*im.naturalHeight,area.w*im.naturalWidth,area.h*im.naturalHeight,0,0,z.width,z.height)}finally{URL.revokeObjectURL(link)}const u=jpegUnder(z,LIMIT);if(!u)throw Error('Zoomed frame too large');close.push(u)}
   chosen.forEach((f,i)=>{f.close=close[i];f.area=area});
  }catch(e){console.warn('Zoom skipped; using full frames',e);chosen.forEach(f=>{delete f.close;delete f.area})}}
  try{const ai=await Promise.all(chosen.map((f,i)=>stampFrame(f.close||f.url,i+1)));chosen.forEach((f,i)=>{f.ai=ai[i]})}catch(e){console.warn("Frame numbering skipped",e);chosen.forEach(f=>{delete f.ai;delete f.close;delete f.area})}
+ chosen.forEach(f=>{delete f.photo});
  return chosen;
  }finally{pose?.close();v.removeAttribute('src');v.load();URL.revokeObjectURL(src)}
 }
