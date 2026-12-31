@@ -1091,11 +1091,16 @@ html body #tr-view .tr-sets button{width:100%;min-width:0}
 #v-home .stats .ck-home{grid-column:1/-1;flex-basis:100%;justify-self:start;text-align:left;width:max-content;margin:14px 0 0;padding:6px 0;font-size:13px;color:var(--mute)}
 @media(max-width:899px){#v-home .stats .ck-home{justify-self:center}}
 @media(max-width:640px){.ck{flex-direction:column;align-items:stretch;gap:14px;bottom:12px;width:calc(100% - 24px);padding:18px}.ck div .btn{flex:1;min-width:0}}
+html body .age-note{margin:12px 0 0!important;font-size:13px!important;line-height:1.4;color:var(--mute)!important;text-align:center}
+html body .account-panel .age-note{margin-top:10px!important}
+html body .v #dash-lock .age-note{margin:12px auto 0!important}
+html body .tr-headtext .age-note{text-align:inherit}
+#account-signin.hide+.age-note{display:none}
 </style>
 </head>
 <body>
 <main>
-<div class="top"><button class="logo" onclick="tab('home')" aria-label="AthleScan AI, home"><svg viewBox="0 0 160 130" width="36" height="30" aria-hidden="true"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z" fill="#C8101F"/><path d="M12 114L51 99H65L41 114Z" fill="#F03A45"/></svg><span class="wm">AthleScan</span></button><nav class="tabs" aria-label="Sections"><button id="t-analyze" onclick="tab('analyze')">Analyze</button><button id="t-train" onclick="TR.open=null;tab('train')">Train</button><button id="t-dashboard" onclick="tab('dashboard')">Dashboard</button><button id="t-how" onclick="tab('how')">About</button></nav><button class="account-button" id="account-toggle" type="button" aria-expanded="false">Account</button></div><div id="account-panel" class="account-panel hide" aria-label="Account"><p id="account-status">Loading account…</p><div class="quota-label">Analyses remaining</div><div id="quota-count">— / 6</div><div id="quota-segments" aria-hidden="true"></div><p id="account-quota" class="muted"></p><button class="btn" id="account-signin" type="button">Sign in with Google</button><button class="btn ghost hide" id="account-signout" type="button">Sign out</button></div>
+<div class="top"><button class="logo" onclick="tab('home')" aria-label="AthleScan AI, home"><svg viewBox="0 0 160 130" width="36" height="30" aria-hidden="true"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z" fill="#C8101F"/><path d="M12 114L51 99H65L41 114Z" fill="#F03A45"/></svg><span class="wm">AthleScan</span></button><nav class="tabs" aria-label="Sections"><button id="t-analyze" onclick="tab('analyze')">Analyze</button><button id="t-train" onclick="TR.open=null;tab('train')">Train</button><button id="t-dashboard" onclick="tab('dashboard')">Dashboard</button><button id="t-how" onclick="tab('how')">About</button></nav><button class="account-button" id="account-toggle" type="button" aria-expanded="false">Account</button></div><div id="account-panel" class="account-panel hide" aria-label="Account"><p id="account-status">Loading account…</p><div class="quota-label">Analyses remaining</div><div id="quota-count">— / 6</div><div id="quota-segments" aria-hidden="true"></div><p id="account-quota" class="muted"></p><button class="btn" id="account-signin" type="button">Sign in with Google</button><p class="age-note">You must be 13 or older to use this site.</p><button class="btn ghost hide" id="account-signout" type="button">Sign out</button></div>
 <div id="v-home" class="v">
 <div class="hero-text"><h1>Analyze your technique.</h1>
 <p class="sub">Upload a short clip in any sport. Get feedback on your form and see how it compares to pro mechanics for free.</p>
@@ -1144,7 +1149,7 @@ html body #tr-view .tr-sets button{width:100%;min-width:0}
 
 
 <div id="v-report" class="v hide"><button class="btn ghost" onclick="tab('dashboard')">← Back to dashboard</button><div id="saved-report"></div></div><div id="v-dashboard" class="v hide locked">
-<div id="dash-lock"><div class="lock-icon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h2>Sign in to view your dashboard</h2><p id="dash-lock-text">Checking your account…</p><button class="btn" id="dash-signin" type="button" disabled>Sign in with Google</button><p id="dash-lock-status" role="status"></p></div>
+<div id="dash-lock"><div class="lock-icon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h2>Sign in to view your dashboard</h2><p id="dash-lock-text">Checking your account…</p><button class="btn" id="dash-signin" type="button" disabled>Sign in with Google</button><p class="age-note">You must be 13 or older to use this site.</p><p id="dash-lock-status" role="status"></p></div>
   <div class="dashboard-head"><div><h1>Dashboard</h1><p class="sub">Your technique analysis history and progress, in one place.</p></div></div>
   <div id="dashboard-message" class="ref" role="status">Loading your history…</div>
   <div class="dashboard-stats">
@@ -1980,7 +1985,7 @@ addEventListener("beforeunload",function(e){if(trSaving||Object.keys(trDirty).le
 function drawTrain(keep){var v=$("tr-view"),t=TR.open&&trFind(TR.open),f=keep&&document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:null;
 v.textContent="";$("tr-back").classList.toggle("hide",!t);$("v-train").classList.toggle("tr-in",!!t);
 if(!authUser){var st=trEl("p","tr-note");st.id="tr-signin-status";st.setAttribute("role","status");
-v.appendChild(trEl("section","card tr-head tr-intro",trPhoto(),trEl("div","tr-headtext",trEl("h2",null,"Sign in to train"),trEl("p",null,authReady||authFailed?"Your plans, progress and streak are kept with your Google account.":"Checking your account…"),trEl("div","tr-row",trBtn("btn","Sign in with Google",function(){googleSignIn(st)})),st)));return}
+v.appendChild(trEl("section","card tr-head tr-intro",trPhoto(),trEl("div","tr-headtext",trEl("h2",null,"Sign in to train"),trEl("p",null,authReady||authFailed?"Your plans, progress and streak are kept with your Google account.":"Checking your account…"),trEl("div","tr-row",trBtn("btn","Sign in with Google",function(){googleSignIn(st)})),trEl("p","age-note","You must be 13 or older to use this site."),st)));return}
 if(TR.error){v.appendChild(trEl("section","card tr-panel",trEl("p",null,TR.error),trEl("div","tr-row",trBtn("btn","Try again",function(){TR.error="";if(Object.keys(trDirty).length){drawTrain();trSave()}else loadTrain()}))));if(!TR.list)return;v.appendChild(trEl("div","tr-note"))}
 if(!TR.list){v.appendChild(trEl("p","tr-note","Loading your training…"));return}
 v.appendChild(t?(t.status==="finished"?trResult(t):trPlan(t)):trHome());
