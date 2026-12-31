@@ -23,6 +23,8 @@
       for(var i=0;i<parts.length-1;i++)document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=.'+parts.slice(i).join('.')});
   }
   if(cookieChoice()==='yes')startAnalytics();else stopAnalytics();
+  // Already answered: hide the banner before the page is drawn, so it never flashes.
+  if(cookieChoice())document.documentElement.classList.add('ck-done');
 </script>
 
 <meta charset="utf-8">
@@ -1081,7 +1083,7 @@ html body #tr-view .tr-sets button{width:100%;min-width:0}
 /* Phones: the "Up next" label sits on the photo, so darken the top behind it. */
 @media(max-width:700px){html body #tr-view .tr-hero .tr-photo:not(.mark)::after{background:linear-gradient(#0b0304e6,#0b030499 16%,transparent 40%,transparent 55%,#0b0304b3)}html body #tr-view .tr-hero>small{color:#ffc2c6}}
 .ck{position:fixed;z-index:60;left:50%;bottom:20px;transform:translateX(-50%);width:min(760px,calc(100% - 32px));box-sizing:border-box;display:flex;align-items:center;gap:22px;padding:18px 20px 18px 24px;background:#16070a;border:1px solid var(--line);border-radius:24px;box-shadow:0 18px 50px rgba(0,0,0,.45);color:var(--ink)}
-.ck.hide{display:none}
+.ck-done .ck{display:none}
 .ck p{margin:0;flex:1;font-size:15px;line-height:1.45;color:var(--ink)}
 .ck div{display:flex;gap:10px}.ck .btn{margin:0;min-width:118px;min-height:44px;padding:9px 18px;background:#2a0d12!important;border:1px solid var(--box)!important;border-radius:999px!important;color:#fff;box-shadow:none!important}
 .ck .btn:hover{background:#3d141b!important}
@@ -1099,6 +1101,14 @@ html body .tr-headtext .age-note{text-align:inherit}
 </style>
 </head>
 <body>
+<section class="ck" id="ck" role="region" aria-label="Cookies">
+<p>This site uses cookies to measure traffic and improve your experience. Do you accept analytics cookies?</p>
+<div><button class="btn" type="button" onclick="setCookies('no')">Decline</button><button class="btn" type="button" onclick="setCookies('yes')">Accept</button></div>
+</section>
+<script>
+function setCookies(v){window.CK=v;try{localStorage.setItem('athlescan_cookies',v)}catch(e){}if(v==='yes')startAnalytics();else stopAnalytics();document.documentElement.classList.add('ck-done')}
+function openCookies(){var b=document.getElementById('ck');document.documentElement.classList.remove('ck-done');b.querySelector('button').focus()}
+</script>
 <main>
 <div class="top"><button class="logo" onclick="tab('home')" aria-label="AthleScan AI, home"><svg viewBox="0 0 160 130" width="36" height="30" aria-hidden="true"><path d="M12 114L78 15H108L145 114H113L87 44L65 78H95L104 99H51L41 114Z" fill="#C8101F"/><path d="M12 114L51 99H65L41 114Z" fill="#F03A45"/></svg><span class="wm">AthleScan</span></button><nav class="tabs" aria-label="Sections"><button id="t-analyze" onclick="tab('analyze')">Analyze</button><button id="t-train" onclick="TR.open=null;tab('train')">Train</button><button id="t-dashboard" onclick="tab('dashboard')">Dashboard</button><button id="t-how" onclick="tab('how')">About</button></nav><button class="account-button" id="account-toggle" type="button" aria-expanded="false">Account</button></div><div id="account-panel" class="account-panel hide" aria-label="Account"><p id="account-status">Loading account…</p><div class="quota-label">Analyses remaining</div><div id="quota-count">— / 6</div><div id="quota-segments" aria-hidden="true"></div><p id="account-quota" class="muted"></p><button class="btn" id="account-signin" type="button">Sign in with Google</button><p class="age-note">You must be 13 or older to use this site.</p><button class="btn ghost hide" id="account-signout" type="button">Sign out</button></div>
 <div id="v-home" class="v">
@@ -2075,15 +2085,6 @@ $("tr-back").onclick=function(){openTraining(null)};
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(place);
   place();
 })();
-</script>
-<section class="ck hide" id="ck" role="region" aria-label="Cookies">
-<p>This site uses cookies to measure traffic and improve your experience. Do you accept analytics cookies?</p>
-<div><button class="btn" type="button" onclick="setCookies('no')">Decline</button><button class="btn" type="button" onclick="setCookies('yes')">Accept</button></div>
-</section>
-<script>
-function setCookies(v){window.CK=v;try{localStorage.setItem('athlescan_cookies',v)}catch(e){}if(v==='yes')startAnalytics();else stopAnalytics();document.getElementById('ck').classList.add('hide')}
-function openCookies(){var b=document.getElementById('ck');b.classList.remove('hide');b.querySelector('button').focus()}
-if(!cookieChoice())document.getElementById('ck').classList.remove('hide');
 </script>
 </body>
 </html>
