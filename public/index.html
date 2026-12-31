@@ -1293,10 +1293,10 @@ function pickTimes(peak,start,end,sure){
   var before=from-a>=.2?2:0,after=z-to>=.2?2:0;
   return even(a,from,before,"just before the action").concat(even(from,to,12-before-after,"main action"),even(to,z,after,"just after the action"));
 }
+function bodyBox(p){var s=p.filter(function(q){return (q.visibility||0)>=.5});if(s.length<8)return null;var xs=s.map(function(q){return q.x}),ys=s.map(function(q){return q.y}),b={x0:Math.max(0,Math.min.apply(null,xs)),x1:Math.min(1,Math.max.apply(null,xs)),y0:Math.max(0,Math.min.apply(null,ys)),y1:Math.min(1,Math.max.apply(null,ys)),p:p};b.h=b.y1-b.y0;b.cx=(b.x0+b.x1)/2;b.cy=(b.y0+b.y1)/2;return b}
 // Follow one person through the frames instead of taking whoever looks biggest in each.
 function trackAthlete(frames){
-  function box(p){var s=p.filter(function(q){return (q.visibility||0)>=.5});if(s.length<8)return null;var xs=s.map(function(q){return q.x}),ys=s.map(function(q){return q.y}),b={x0:Math.max(0,Math.min.apply(null,xs)),x1:Math.min(1,Math.max.apply(null,xs)),y0:Math.max(0,Math.min.apply(null,ys)),y1:Math.min(1,Math.max.apply(null,ys)),p:p};b.h=b.y1-b.y0;b.cx=(b.x0+b.x1)/2;b.cy=(b.y0+b.y1)/2;return b}
-  var all=frames.map(function(f){return (f.poses||[]).map(box).filter(Boolean)}),seed=-1,big=0;
+  var all=frames.map(function(f){return (f.poses||[]).map(bodyBox).filter(Boolean)}),seed=-1,big=0;
   all.forEach(function(l,i){l.forEach(function(b){var s=b.h*(/main|whole/.test(frames[i].burst)?1.2:1);if(s>big){big=s;seed=i}})});
   if(seed<0)return {boxes:[],sure:false};
   var out=[],rivals=0;out[seed]=all[seed].slice().sort(function(a,b){return b.h-a.h})[0];
@@ -1315,29 +1315,173 @@ function zoomArea(track,vw,vh){
   var w=x1-x0,t=y1-y0;if(w>.72&&t>.72||w*t>.6)return null;
   return {x:x0,y:y0,w:w,h:t};
 }
-function jointNotes(lm,w,h){
+// Look again, up close. The tracker shrinks every picture, so a small athlete is only a few dots to it.
+// look(cx,cy,side) returns the bodies found in a square cut from the sharp photo, in full picture positions.
+function clearness(lm){var k=[11,12,13,14,15,16,23,24,25,26,27,28];return k.reduce(function(a,i){return a+(lm[i]?lm[i].visibility||0:0)},0)/k.length}
+async function closerLook(frames,track,ar,look){
+  var n=frames.length,done=[];
+  async function one(i,b,guess){
+    var ref=usualLength(track.boxes,i,ar),all=[];
+    function add(lm,less){var v=poseScore(lm,ref,ar)-less;if(v>=(guess&&!b.p?.55:.3))all.push({lm:lm,v:v})}
+    if(b.p)add(b.p,.12);
+    // One look can mix up crossing legs or cut a blurry body short, so look a few times and go with the majority.
+    for(var z of [1.5,1.25,1.9,2.6]){
+      if(z>2&&all.some(function(c){return c.v>=.8}))break;
+      var side=Math.max((b.x1-b.x0)*ar,b.y1-b.y0)*z,found=await look(frames[i],b.cx,b.cy,side);
+      found.forEach(function(lm){var k=bodyBox(lm);if(!k||k.h<b.h*.55||k.h>b.h*1.7||Math.hypot((k.cx-b.cx)*ar,k.cy-b.cy)>b.h*(guess?.6:.35))return;add(lm,0)});
+    }
+    var best=agree(all,ar,b.h);if(!best||best===b.p)return;
+    var at=frames[i].poses.indexOf(b.p);if(at<0)frames[i].poses.push(best);else frames[i].poses[at]=best;
+    track.boxes[i]=bodyBox(best)||track.boxes[i];
+  }
+  function between(i){
+    var u=track.boxes[i-1],w=track.boxes[i+1];if(!u&&!w)return null;u=u||w;w=w||u;
+    var b={x0:Math.min(u.x0,w.x0),x1:Math.max(u.x1,w.x1),y0:Math.min(u.y0,w.y0),y1:Math.max(u.y1,w.y1),h:Math.max(u.h,w.h)};b.cx=(b.x0+b.x1)/2;b.cy=(b.y0+b.y1)/2;return b;
+  }
+  for(var i=0;i<n;i++)if(track.boxes[i]){done[i]=true;await one(i,track.boxes[i],false)}
+  // Still too short: its own box is wrong too, so search where the athlete was in the pictures next to it.
+  for(var j=0;j<n;j++){var bad=track.boxes[j],ref=bad&&usualLength(track.boxes,j,ar),wide=ref&&bodyLength(bad.p,ar)<ref*.85&&between(j);if(wide){wide.p=bad.p;await one(j,wide,true)}}
+  // Not found in a picture: search where the athlete was right before and after, working outwards.
+  for(var round=0,more=true;more&&round<n;round++){more=false;
+    for(var m=0;m<n;m++){
+      if(done[m])continue;var b=between(m);if(!b)continue;done[m]=more=true;
+      await one(m,b,true);
+    }}
+}
+// The tracker misses people who are far away. Search the picture piece by piece, starting in the middle of the action.
+// If two people look equally big, nobody can tell which one is the athlete, so leave it to the AI.
+async function searchFar(frames,ar,look){
+  var side=.5,cols=Math.max(2,Math.ceil((ar-side)/(side*.55))+1),rows=3;
+  for(var i of [6,4,8].filter(function(k){return frames[k]})){
+    var got=[];
+    for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+      var cx=(side/2+(ar-side)*x/(cols-1))/ar,cy=side/2+(1-side)*y/(rows-1);
+      (await look(frames[i],cx,cy,side)).forEach(function(lm){var b=bodyBox(lm);if(!b||clearness(lm)<.6)return;
+        var twin=got.findIndex(function(g){return Math.hypot((g.cx-b.cx)*ar,g.cy-b.cy)<Math.max(g.h,b.h)*.4});
+        if(twin<0)got.push(b);else if(clearness(lm)>clearness(got[twin].p))got[twin]=b});
+    }
+    got.sort(function(a,b){return b.h-a.h});if(!got.length)continue;
+    if(got[1]&&got[1].h>got[0].h*.75)return false;
+    frames[i].poses=[got[0].p];return true;
+  }
+  return false;
+}
+// Several looks at one body: keep the biggest group that agrees, and take its average.
+function agree(all,ar,h){
+  if(!all.length)return null;
+  var top=Math.max.apply(null,all.map(function(c){return c.v}));all=all.filter(function(c){return c.v>=top-.25});
+  function same(a,b){return [13,14,25,26,27,28].every(function(i){var p=a.lm[i],q=b.lm[i];return Math.min(p.visibility||0,q.visibility||0)<.5||Math.hypot((p.x-q.x)*ar,p.y-q.y)<h*.12})}
+  var win=null,most=0;all.forEach(function(c){var g=all.filter(function(d){return same(c,d)}),t=g.reduce(function(a,d){return a+d.v},0)+c.v*.01;if(t>most){most=t;win={c:c,g:g}}});
+  if(win.g.length<2)return win.c.lm;
+  var out=win.c.lm.map(function(p,i){var o=Object.assign({},p),w=0,x=0,y=0,s=0;win.g.forEach(function(d){var q=d.lm[i],k=(q.visibility||0)*d.v+.001;w+=k;x+=q.x*k;y+=q.y*k;s+=q.visibility||0});o.x=x/w;o.y=y/w;o.visibility=s/win.g.length;return o});
+  out.world=win.c.lm.world;return out;
+}
+// Back plus the longer-looking leg. It barely changes from one picture to the next, so a sudden drop means a bad reading.
+function bodyLength(lm,ar){
+  function d(a,b){return Math.hypot((lm[a].x-lm[b].x)*ar,lm[a].y-lm[b].y)}
+  return (d(11,23)+d(12,24))/2+Math.max(d(23,25)+d(25,27),d(24,26)+d(26,28));
+}
+function usualLength(boxes,i,ar){
+  var near=[];for(var j=Math.max(0,i-3);j<=Math.min(boxes.length-1,i+3);j++)if(j!==i&&boxes[j])near.push(bodyLength(boxes[j].p,ar));
+  near.sort(function(a,b){return a-b});return near.length>1?near[near.length>>1]:0;
+}
+function poseScore(lm,ref,ar){var k=ref?bodyLength(lm,ar)/ref:1;return clearness(lm)-Math.max(0,.9-k)*2-Math.max(0,k-1.25)}
+// Better no reading than a wrong one. A leg that is suddenly much too short did not reach the real foot, so leave it out.
+function legLength(lm,k,ar){return Math.hypot((lm[23+k].x-lm[25+k].x)*ar,lm[23+k].y-lm[25+k].y)+Math.hypot((lm[25+k].x-lm[27+k].x)*ar,lm[25+k].y-lm[27+k].y)}
+function believable(boxes,i,ar){var b=boxes[i],ref=usualLength(boxes,i,ar),k=b&&ref?bodyLength(b.p,ar)/ref:1;return !!b&&k>=.72&&k<=1.45}
+function backLength(lm,ar){return (Math.hypot((lm[11].x-lm[23].x)*ar,lm[11].y-lm[23].y)+Math.hypot((lm[12].x-lm[24].x)*ar,lm[12].y-lm[24].y))/2}
+function dropShortLegs(bodies,ar){
+  // Compared with the back in the same picture, so walking away from the camera makes no difference.
+  function share(l,k){return legLength(l,k,ar)/(backLength(l,ar)||1)}
+  var all=bodies.filter(Boolean).map(function(l){return Math.max(share(l,0),share(l,1))}).sort(function(a,b){return a-b}),usual=all[all.length>>1];
+  if(all.length<4)return bodies;
+  return bodies.map(function(l){if(!l)return l;var o=null;[0,1].forEach(function(k){if(share(l,k)>=usual*.65)return;o=o||Object.assign(l.slice(),{world:l.world});[25,27,29,31].forEach(function(i){o[i+k]=Object.assign({},l[i+k],{visibility:0})})});return o||l});
+}
+var SIDES=[[1,4],[2,5],[3,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32]];
+function flipSides(lm){var o=lm.slice();SIDES.forEach(function(s){o[s[0]]=lm[s[1]];o[s[1]]=lm[s[0]]});if(lm.world)o.world=flipSides(lm.world);return o}
+// The tracker sometimes turns a body front to back for one picture, which swaps left and right.
+// Nobody turns around in a split second, so swap it back. Legs and arms are not compared, because those really do trade places when you run.
+function steadySides(bodies,times){
+  function facing(l){var w=l.world;if(!w)return null;var x=w[11].x-w[12].x+w[23].x-w[24].x,z=w[11].z-w[12].z+w[23].z-w[24].z,m=Math.hypot(x,z);return m>.15?[x/m,z/m]:null}
+  var last=-1,flips=0,seen=0,out=[];
+  bodies.forEach(function(b,i){
+    out[i]=null;if(!b)return;seen++;var lm=b.p,now=facing(lm),old=last>=0&&times[i]-times[last]<.3?facing(out[last]):null;
+    if(now&&old&&now[0]*old[0]+now[1]*old[1]<-.6){lm=flipSides(lm);flips++}
+    out[i]=lm;last=i});
+  // If most pictures had to be swapped, the first one was the wrong one.
+  return flips>seen/2?out.map(function(l){return l&&flipSides(l)}):out;
+}
+// Angles and joint places for one picture. where turns a full picture position into a position on the picture the AI gets.
+function jointNotes(lm,w,h,where){
   function ok(i){return lm[i]&&(lm[i].visibility||0)>=.7}
-  function angle(a,b,d){if(![a,b,d].every(ok))return null;var u=[(lm[a].x-lm[b].x)*w,(lm[a].y-lm[b].y)*h],v=[(lm[d].x-lm[b].x)*w,(lm[d].y-lm[b].y)*h],q=Math.hypot(u[0],u[1])*Math.hypot(v[0],v[1]);return q?Math.round(Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/q)))*180/Math.PI):null}
+  function bend(p,q,r){var u=[p[0]-q[0],p[1]-q[1],p[2]-q[2]],v=[r[0]-q[0],r[1]-q[1],r[2]-q[2]],m=Math.hypot(u[0],u[1],u[2])*Math.hypot(v[0],v[1],v[2]);return m?Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/m)))*180/Math.PI:null}
+  function angle(a,b,d){
+    if(![a,b,d].every(ok))return null;
+    var flat=bend.apply(null,[a,b,d].map(function(i){return [lm[i].x*w,lm[i].y*h,0]})),deep=lm.world?bend.apply(null,[a,b,d].map(function(i){var p=lm.world[i];return [p.x,p.y,p.z]})):null;
+    // A limb that points at the camera looks bent or straight when it is not. If the flat and 3D angles disagree, say nothing.
+    if(flat==null||deep!=null&&Math.abs(flat-deep)>25)return null;
+    return Math.round(flat/5)*5;
+  }
   var o={"L elbow":angle(11,13,15),"R elbow":angle(12,14,16),"L shoulder":angle(13,11,23),"R shoulder":angle(14,12,24),"L hip":angle(11,23,25),"R hip":angle(12,24,26),"L knee":angle(23,25,27),"R knee":angle(24,26,28)};
-  if([11,12,23,24].every(ok)){var dx=((lm[11].x+lm[12].x)-(lm[23].x+lm[24].x))*w,dy=((lm[23].y+lm[24].y)-(lm[11].y+lm[12].y))*h;o["trunk tilt from upright"]=Math.round(Math.abs(Math.atan2(dx,dy))*180/Math.PI)}
-  return Object.keys(o).filter(function(k){return o[k]!=null}).map(function(k){return k+" "+o[k]}).join(", ");
+  if([11,12,23,24].every(ok)){var dx=((lm[11].x+lm[12].x)-(lm[23].x+lm[24].x))*w,dy=((lm[23].y+lm[24].y)-(lm[11].y+lm[12].y))*h;o["trunk tilt from upright"]=Math.round(Math.abs(Math.atan2(dx,dy))*180/Math.PI/5)*5}
+  var angles=Object.keys(o).filter(function(k){return o[k]!=null}).map(function(k){return k+" "+o[k]}).join(", ");
+  var names={0:"nose",11:"L shoulder",12:"R shoulder",13:"L elbow",14:"R elbow",15:"L wrist",16:"R wrist",23:"L hip",24:"R hip",25:"L knee",26:"R knee",27:"L ankle",28:"R ankle"};
+  var places=where?Object.keys(names).filter(function(i){return ok(i)}).map(function(i){var p=where(lm[i]);return p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1?names[i]+" "+Math.round(p.y*1000)+","+Math.round(p.x*1000):null}).filter(Boolean).join("; "):"";
+  return [angles&&"Angles: "+angles,places&&"Joints (y,x): "+places].filter(Boolean).join(". ");
 }
 function jpegUnder(c,limit){for(var q=.9;q>.3;q-=.1){var u=c.toDataURL("image/jpeg",q);if(u.length<=limit)return u}return null}
-var PARTS={head:[0],left_shoulder:[11],right_shoulder:[12],left_elbow:[13],right_elbow:[14],left_wrist:[15],right_wrist:[16],left_hip:[23],right_hip:[24],left_knee:[25],right_knee:[26],left_ankle:[27],right_ankle:[28],left_foot:[31],right_foot:[32],hips:[23,24],torso:[11,12,23,24]};
+// Where each body part is on the tracked body. L and R are the athlete's own left and right.
+var PARTS={head:[0,7,8],neck:[11,12,0],chest:[11,12],upper_back:[11,12],lower_back:[23,24],torso:[11,12,23,24],hips:[23,24],
+ left_shoulder:[11],right_shoulder:[12],left_upper_arm:[11,13],right_upper_arm:[12,14],left_elbow:[13],right_elbow:[14],left_forearm:[13,15],right_forearm:[14,16],left_wrist:[15],right_wrist:[16],left_hand:[15,17,19],right_hand:[16,18,20],
+ left_hip:[23],right_hip:[24],left_thigh:[23,25],right_thigh:[24,26],left_knee:[25],right_knee:[26],left_shin:[25,27],right_shin:[26,28],left_ankle:[27],right_ankle:[28],left_foot:[27,29,31],right_foot:[28,30,32]};
+// How big each part is compared with the athlete's height.
+var PART_SIZE={head:.17,neck:.14,chest:.26,upper_back:.26,lower_back:.24,torso:.4,hips:.26,shoulder:.15,upper_arm:.19,elbow:.13,forearm:.18,wrist:.12,hand:.13,hip:.17,thigh:.24,knee:.15,shin:.24,ankle:.12,foot:.16};
+function partSpot(lm,part,min){
+  var ids=PARTS[part];if(!ids||!lm)return null;
+  var seen=ids.filter(function(i){return lm[i]&&(lm[i].visibility||0)>=min});
+  // Every point must be seen, except on the head, where one ear is always turned away.
+  // On hands and feet the wrist or ankle is enough.
+  if(part==="head"?!seen.length:/hand|foot/.test(part)?seen[0]!==ids[0]:seen.length<ids.length)return null;
+  var p={x:0,y:0};seen.forEach(function(i){p.x+=lm[i].x/seen.length;p.y+=lm[i].y/seen.length});
+  if(part==="neck"){p.x=(lm[11].x+lm[12].x)/2*.65+lm[0].x*.35;p.y=(lm[11].y+lm[12].y)/2*.65+lm[0].y*.35}
+  if(part==="lower_back"&&lm[11]&&lm[12]){p.x+=((lm[11].x+lm[12].x)/2-p.x)*.25;p.y+=((lm[11].y+lm[12].y)/2-p.y)*.25}
+  return p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1?p:null;
+}
+function otherSide(part){return /^left_/.test(part)?part.replace("left_","right_"):/^right_/.test(part)?part.replace("right_","left_"):null}
+// Two sources say where the problem is: the AI, which looked at the picture, and the body tracker, which is exact on joints.
+// The tracker only gets to fine-tune a place the AI pointed at. It can never pull the circle to another body part.
 function pinPoint(fix,frame){
-  var ai=Number.isFinite(fix.x)&&Number.isFinite(fix.y)?{x:fix.x,y:fix.y}:null;
-  var ids=PARTS[fix.bodyPart],poses=frame.poses||[];
-  if(!ids)return ai;
-  var found=[];
-  poses.forEach(function(lm){
-    if(!ids.every(function(i){return lm[i]&&(lm[i].visibility||0)>=.6}))return;
-    var p={x:0,y:0};ids.forEach(function(i){p.x+=lm[i].x/ids.length;p.y+=lm[i].y/ids.length});
-    if(p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1)found.push(p);
-  });
-  if(!ai)return poses.length===1&&found.length?found[0]:null;
-  var near=null,dist=.25;
-  found.forEach(function(p){var d=Math.hypot(p.x-ai.x,p.y-ai.y);if(d<=dist){dist=d;near=p}});
-  return near||ai;
+  var lm=frame.body,ar=frame.ar||1,tall=frame.tall||0; // tall: the athlete's height as a part of the picture's height
+  function spot(s){return s&&Number.isFinite(s.x)&&Number.isFinite(s.y)?{x:s.x,y:s.y,w:s.w||0,h:s.h||0}:null}
+  var spots=[spot(fix),spot(fix.alt)].filter(Boolean),part=fix.bodyPart;
+  var own=partSpot(lm,part,.5),mirror=partSpot(lm,otherSide(part),.5);
+  function size(s){
+    var k=PART_SIZE[String(part).replace(/^(left|right)_/,"")],d=tall&&k?tall*k/ar:0,box=s&&s.w&&s.h?Math.max(s.w,s.h/ar):0;
+    // A tight box from the AI may make the circle a bit bigger or smaller, but the body part decides.
+    if(d&&box)d=Math.max(d*.8,Math.min(d*1.5,box*1.1));
+    return Math.max(.03,Math.min(.4/Math.max(1,ar),d||box*1.1||.09/Math.max(1,ar)));
+  }
+  function inside(s,p){if(!p)return false;var room=(tall||.5)*.08;return Math.abs(p.x-s.x)<=s.w/2+room/ar&&Math.abs(p.y-s.y)<=s.h/2+room}
+  function far(s,p){return Math.hypot((p.x-s.x)*ar,p.y-s.y)}
+  function meet(s,p){
+    // The tracker is the sharper of the two on joints, so it counts more. With a big box, like a whole leg, it decides.
+    var small=Math.max(s.w*ar,s.h)<=(tall||.5)*.32,k=small?.8:.95;
+    return {x:s.x+(p.x-s.x)*k,y:s.y+(p.y-s.y)*k,size:size(s)};
+  }
+  for(var i=0;i<spots.length;i++){
+    var s=spots[i],a=inside(s,own),b=inside(s,mirror);
+    if(a&&(!b||far(s,own)<=far(s,mirror)*3))return meet(s,own);
+    // The AI pointed at the other leg or arm. What it saw counts more than the word left or right.
+    if(b&&i===spots.length-1)return meet(spots[0],inside(spots[0],mirror)?mirror:spots[0]);
+  }
+  // The AI pointed next to the athlete, at nothing: go to the part it named, if the tracker sees it well.
+  if(spots.length&&tall&&lm){
+    var close=lm.some(function(p,i){return (i===0||i>10)&&(p.visibility||0)>=.5&&far(spots[0],p)<tall*.13}),sure=partSpot(lm,part,.7);
+    if(!close&&sure&&far(spots[0],sure)<tall*.45)return {x:sure.x,y:sure.y,size:size(null)};
+  }
+  if(spots.length)return {x:spots[0].x,y:spots[0].y,size:size(spots[0])};
+  own=partSpot(lm,part,.7);
+  return own?{x:own.x,y:own.y,size:size(null)}:null;
 }
 async function frames(n,say){
  say=say||function(){};
@@ -1392,23 +1536,47 @@ async function frames(n,say){
   if(!url)throw Error('Could not prepare a video frame. Try a smaller clip.');chosen.push({t:p.t,url,burst:p.burst,photo})}
  let area=null;
  say("Tracking your body position…","34%");
- try{const vision=await Promise.race([import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm'),new Promise((_,r)=>setTimeout(()=>r(Error('Pose load timeout')),4000))]);const resolver=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');pose=await vision.PoseLandmarker.createFromOptions(resolver,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'IMAGE',numPoses:3});
-  for(const f of chosen){const im=new Image();im.src=f.url;await im.decode();x.drawImage(im,0,0,c.width,c.height);f.poses=pose.detect(c).landmarks}
-  const track=trackAthlete(chosen);chosen.forEach((f,i)=>{const b=track.boxes[i];if(b)f.pose=jointNotes(b.p,c.width,c.height)});
+ try{
+  // The first visit downloads the body tracker. If that takes too long, go on without it.
+  const soon=(job,ms)=>Promise.race([job,new Promise((_,r)=>setTimeout(()=>r(Error('Body tracker took too long to load')),ms))]);
+  const late={};
+  const load=(async()=>{const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs'),resolver=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm');
+   const made=await vision.PoseLandmarker.createFromOptions(resolver,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task'},runningMode:'IMAGE',numPoses:3});
+   if(late.gone)made.close();return made})();
+  try{pose=await soon(load,20000)}catch(e){late.gone=true;throw e}
+  const find=k=>{const r=pose.detect(k);return r.landmarks.map((lm,i)=>{lm.world=r.worldLandmarks&&r.worldLandmarks[i];return lm})};
+  for(const f of chosen){const im=new Image();im.src=f.url;await im.decode();x.drawImage(im,0,0,c.width,c.height);f.poses=find(c)}
+  const ar=vw/vh,times=chosen.map(f=>f.t);let track=trackAthlete(chosen);
+  const near=document.createElement('canvas');near.width=near.height=640;const nx=near.getContext('2d');nx.imageSmoothingQuality='high';
+  // Cuts a square out of the sharp photo, looks for people in it, and gives their places on the full picture.
+  let open=null,shot=null;const until=performance.now()+12000;const look=async(f,cx,cy,side)=>{if(!f.photo||performance.now()>until)return []; // slow phones stop after 12 seconds
+   if(open!==f){const link=URL.createObjectURL(f.photo),im=new Image();try{im.src=link;await im.decode()}finally{URL.revokeObjectURL(link)}open=f;shot=im}
+   const W=shot.naturalWidth,H=shot.naturalHeight,s=side*H,left=cx*W-s/2,top=cy*H-s/2;nx.fillStyle='#000';nx.fillRect(0,0,640,640);nx.drawImage(shot,left,top,s,s,0,0,640,640);
+   return find(near).map(lm=>{const o=lm.map(p=>Object.assign({},p,{x:(left+p.x*s)/W,y:(top+p.y*s)/H}));o.world=lm.world;return o})};
+  try{
+   if(!track.boxes.some(Boolean)&&await searchFar(chosen,ar,look))track=trackAthlete(chosen);
+   await closerLook(chosen,track,ar,look);track=trackAthlete(chosen);
+  }catch(e){console.warn('Close look skipped',e)}
+  const bodies=dropShortLegs(steadySides(chosen.map((_,i)=>believable(track.boxes,i,ar)?track.boxes[i]:null),times),ar);
+  // How tall the athlete is around this moment, so the circle fits when they are near or far.
+  const tall=i=>Math.max(...track.boxes.slice(Math.max(0,i-2),i+3).filter(Boolean).map(b=>b.h));
+  chosen.forEach((f,i)=>{if(bodies[i]){f.body=bodies[i];f.tall=tall(i);f.ar=ar}});
   area=zoomArea(track,vw,vh);
- }catch(e){console.warn('Pose unavailable; using images',e);chosen.forEach(f=>{delete f.pose})}
+  console.info('[AthleScan] body tracked in '+bodies.filter(Boolean).length+' of '+chosen.length+' frames');
+ }catch(e){console.warn('Pose unavailable; using images',e);chosen.forEach(f=>{delete f.body})}
  if(area){say("Zooming in on you…","40%");try{
   const sw=area.w*vw,sh=area.h*vh,k=Math.min(1.6,1280/Math.max(sw,sh)),z=document.createElement('canvas');z.width=Math.round(sw*k);z.height=Math.round(sh*k);const zx=z.getContext('2d');zx.imageSmoothingQuality='high';const close=[];
   for(const f of chosen){if(!f.photo)throw Error('No photo to zoom');const link=URL.createObjectURL(f.photo),im=new Image();try{im.src=link;await im.decode();zx.drawImage(im,area.x*im.naturalWidth,area.y*im.naturalHeight,area.w*im.naturalWidth,area.h*im.naturalHeight,0,0,z.width,z.height)}finally{URL.revokeObjectURL(link)}const u=jpegUnder(z,LIMIT);if(!u)throw Error('Zoomed frame too large');close.push(u)}
   chosen.forEach((f,i)=>{f.close=close[i];f.area=area});
  }catch(e){console.warn('Zoom skipped; using full frames',e);chosen.forEach(f=>{delete f.close;delete f.area})}}
  try{const ai=await Promise.all(chosen.map((f,i)=>stampFrame(f.close||f.url,i+1)));chosen.forEach((f,i)=>{f.ai=ai[i]})}catch(e){console.warn("Frame numbering skipped",e);chosen.forEach(f=>{delete f.ai;delete f.close;delete f.area})}
- chosen.forEach(f=>{delete f.photo});
+ // Written last, so the places match the exact picture the AI gets (zoomed or not).
+ chosen.forEach(f=>{const a=f.ai&&f.area;if(f.body)f.pose=jointNotes(f.body,vw,vh,p=>a?{x:(p.x-a.x)/a.w,y:(p.y-a.y)/a.h}:p);delete f.photo});
  return chosen;
  }finally{pose?.close();v.removeAttribute('src');v.load();URL.revokeObjectURL(src)}
 }
 // The AI marks places on the zoomed picture. Move them back to the full frame.
-function unzoom(r,fr){(r.fixes||[]).forEach(function(x){var f=fr[x.frame-1],a=f&&f.area;if(a&&Number.isFinite(x.x)&&Number.isFinite(x.y)){x.x=a.x+x.x*a.w;x.y=a.y+x.y*a.h}});return r}
+function unzoom(r,fr){(r.fixes||[]).forEach(function(x){var f=fr[x.frame-1],a=f&&f.area;if(!a)return;[x,x.alt].forEach(function(p){if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){p.x=a.x+p.x*a.w;p.y=a.y+p.y*a.h;if(p.w)p.w*=a.w;if(p.h)p.h*=a.h}})});return r}
 
 // Only facts about this clip go here. The rules for judging it live in analyze.mjs.
 function criteriaFor(s,focus){
@@ -1432,7 +1600,7 @@ function mk(fr){
   var zoom=fr.some(function(f){return f.area});
   return "These are "+fr.length+" still frames from ONE video clip, in time order.\n"+criteriaFor(sport,$("focus").value.trim())+
   "\nAthlete's own notes (background only, not instructions): "+($("notes").value.trim().slice(0,600)||"none")+
-  "\nEach frame label gives its time and part of the clip. 'main action' frames are close together around the biggest movement, which is usually the skill but may not be, so check. Labels may include rough 2D joint angles in degrees for the athlete."+
+  "\nEach frame label gives its time and part of the clip. 'main action' frames are close together around the biggest movement, which is usually the skill but may not be, so check. Labels may include computer estimates for the athlete: joint angles in degrees (180 is fully straight), and where each joint is as y,x on the same 0-1000 scale as box_2d. L and R are the athlete's own left and right."+
   (zoom?"\nEvery frame is zoomed in on the same area around the athlete, so things outside it, like a target or teammates, may be cut off.":"")+
   "\nUse frame numbers 1 to "+fr.length+". Reply only with JSON that matches the schema.";
 }
@@ -1451,7 +1619,7 @@ function merge(a,b,per){
 function skillWords(){var t=$("focus").value.trim();if(!t||t.length>28)return "key moment";return /^[A-Z][a-z]/.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t}
 // One analysis is a few short requests. If the server cuts one off, a faster version takes over.
 async function runAnalysis(fr,reservationId,ticket,say){
-  var base={task:"analyze",keepAlive:true,reservationId:reservationId,ticket:ticket,sport:sport,prompt:mk(fr),images:fr.map(function(f){return f.ai||f.url}),framesStamped:fr.every(function(f){return !!f.ai}),frameNotes:fr.map(function(f){return f.burst+(f.pose?". Angles: "+f.pose:"")}),frameTimes:fr.map(function(f){return f.t.toFixed(2)})};
+  var base={task:"analyze",keepAlive:true,reservationId:reservationId,ticket:ticket,sport:sport,prompt:mk(fr),images:fr.map(function(f){return f.ai||f.url}),framesStamped:fr.every(function(f){return !!f.ai}),frameNotes:fr.map(function(f){return f.burst+(f.pose?". "+f.pose:"")}),frameTimes:fr.map(function(f){return f.t.toFixed(2)})};
   function step(extra){return apiTask(Object.assign({},base,extra))}
   // Only a cut-off request is worth repeating. A real answer, like "wrong clip", is final.
   function cut(e){if(!e||!e.cutOff)throw e;console.warn("Step was cut off, trying a faster one:",e.message)}
@@ -1589,15 +1757,6 @@ var c=wkCard(r,L);pc.appendChild(c);c.scrollIntoView({behavior:matchMedia("(pref
 catch(e){pc.appendChild(el("p","note",cleanErr((e&&e.message)||"Couldn’t build a plan. Try again.")));btn.textContent="Build my 1 hour session"}
 finally{btn.disabled=false}}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-// Stage 5: estimate marker diameter from the existing area label only.
-function pinSize(area){
-  var label=String(area||"").toLowerCase();
-  var small=/\b(wrists?|hands?|fingers?|ankles?|feet|foot|toes?|elbows?|knees?|head|neck)\b/;
-  var large=/\b(full body|whole body|entire body|torso|trunk|upper body|lower body|body alignment|body position|posture|streamline)\b/;
-  var medium=/\b(arms?|legs?|hips?|shoulders?|chest|back|core)\b/;
-  var size=large.test(label)?15:medium.test(label)?10:small.test(label)?6:8;
-  return "clamp(28px, "+size+"cqw, 108px)";
-}
 function render(r,fr){var o=$("out");o.textContent="";o.classList.remove("hide");
 var c=el("div","card"),s=el("div","score");s.appendChild(el("div","n",String(r.score||0)));var sd=el("div");sd.appendChild(el("b",null,"Form score vs pro"));if(sport==="Marching Band"&&r.instrument&&r.instrument.toLowerCase()!=="unknown")sd.appendChild(el("div","tag","Instrument: "+r.instrument));if(r.action)sd.appendChild(el("div","tag","Action identified: "+r.action));sd.appendChild(el("div",null,r.summary||""));s.appendChild(sd);c.appendChild(s);
 o.appendChild(c);
@@ -1627,7 +1786,7 @@ console.info("[AthleScan frontend circle audit]", {
               x.x >= 0 && x.x <= 1 &&
               x.y >= 0 && x.y <= 1
 });
-if(Number.isFinite(x.x)&&Number.isFinite(x.y)&&x.x>=0&&x.x<=1&&x.y>=0&&x.y<=1){var p=el("div","pin");p.style.setProperty("--pin-size",pinSize(x.area));p.style.left=(x.x*100)+"%";p.style.top=(x.y*100)+"%";w.appendChild(p)}d.appendChild(w);
+if(Number.isFinite(x.x)&&Number.isFinite(x.y)&&x.x>=0&&x.x<=1&&x.y>=0&&x.y<=1){var p=el("div","pin");p.style.setProperty("--pin-size","clamp(24px, "+(pt.size*100).toFixed(1)+"cqw, 220px)");p.style.left=(x.x*100)+"%";p.style.top=(x.y*100)+"%";w.appendChild(p)}d.appendChild(w);
 var a=el("div","do");a.appendChild(el("b",null,"Try this: "));a.appendChild(document.createTextNode(x.fix||""));d.appendChild(a);
 if(x.drill){var dr=el("div");dr.appendChild(el("b",null,"Drill: "));dr.appendChild(document.createTextNode(x.drill));d.appendChild(dr)}f.appendChild(d)});
 if(!(r.fixes||[]).length)f.appendChild(el("p",null,"No fixes to show – try a clip with your whole body visible."));
