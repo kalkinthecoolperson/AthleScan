@@ -12,7 +12,7 @@ export default async (request) => {
     return json({ error: "The request was not valid JSON." }, 400);
   }
 
-  if (body?.keepAlive !== true || body.task !== "analyze") return handle(request, body);
+  if (body?.keepAlive !== true || !["analyze", "plan"].includes(body.task)) return handle(request, body);
 
   // Netlify's network hangs up when nothing is sent for a while. A blank line every
   // two seconds keeps the connection open, and JSON ignores blank lines.
@@ -826,7 +826,7 @@ async function handle(request, body) {
   // Without the keep-alive signal it has to be much shorter. ANALYSIS_SECONDS changes the main step.
   const seconds = Number(process.env.ANALYSIS_SECONDS);
   const budget = { quick: 9, fast: 21, check: body.skipCheck === true ? 0 : body.keepAlive === true ? 32 : 20 }[stage] ??
-    (seconds >= 8 && seconds <= 55 ? seconds : stage === "strong" && body.keepAlive === true ? 50 : 23);
+    (seconds >= 8 && seconds <= 55 ? seconds : (stage === "strong" || task === "plan") && body.keepAlive === true ? 50 : 23);
   const deadline = Date.now() + budget * 1000;
   const timeLeft = () => deadline - Date.now();
 
@@ -999,8 +999,15 @@ async function handle(request, body) {
     const attempts = draft ? []
       : task === "plan"
       ? [
-          { model: lite, level: "LOW", keep: 0, need: 5000 },
-          { model: backup, level: "LOW", keep: 0, need: 12000 }
+          // Right after an analysis the small model can be over its per-minute limit, and that
+          // clears by itself. So wait a little and ask again instead of showing an error.
+          { model: lite, level: "LOW", keep: budget * 500, need: 5000 },
+          { model: lite, level: "LOW", keep: budget * 300, need: 9000, wait: 2000 },
+          { model: backup, level: "LOW", keep: 7000, need: 14000 },
+          { model: strong, level: "LOW", keep: 7000, need: 14000 },
+          { model: lite, level: "LOW", keep: 0, need: 5000, wait: 5000 },
+          { model: lite, level: "LOW", keep: 0, need: 5000, wait: 10000 },
+          { model: lite, level: "LOW", keep: 0, need: 5000, wait: 15000 }
         ]
       : stage === "quick"
       ? [{ model: lite, level: "LOW", keep: 0, need: 0 }]
@@ -1058,7 +1065,8 @@ async function handle(request, body) {
     // Which AI ran and for how long, without private details. The page writes it to the browser console.
     const steps = [];
     for (const attempt of attempts) {
-      if (timeLeft() < attempt.need) continue;
+      if (timeLeft() < attempt.need + (attempt.wait || 0)) continue;
+      if (attempt.wait) await new Promise((done) => setTimeout(done, attempt.wait));
       const began = Date.now();
       try {
         parsed = await callGemini({
@@ -1082,8 +1090,8 @@ async function handle(request, body) {
       if (stage === "strong" && hasTicket) return respond({ retry: true, steps });
       await releaseFailedAnalysis();
       return busy
-        ? respond({ error: "Server is currently experiencing high demand. Please try again later." }, 503)
-        : respond({ error: "The AI could not finish this one. Please try again." }, 502);
+        ? respond({ error: "Server is currently experiencing high demand. Please try again later.", steps }, 503)
+        : respond({ error: "The AI could not finish this one. Please try again.", steps }, 502);
     }
 
     if (task === "analyze" && parsed.assessable === false) {
