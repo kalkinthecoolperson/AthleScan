@@ -717,7 +717,8 @@ async function handle(request, body) {
     "- Judge a position only at the moment it matters. A bent arm during the wind-up is not a fault if it is straight at contact.",
     "- Before you report a fault, look at that image again and ask what a doubtful coach would say: normal style, normal for this phase, or just the camera angle? If one of those fits better, do not report it.",
     "- Never report what is hidden, cut off, blurred or outside the picture. A side view cannot show knees caving in; a front view cannot show forward lean well.",
-    "- Joint angles in the frame labels are rough 2D computer estimates. Use them as a hint and trust the image when they disagree. Never quote an angle, speed or distance.",
+    "- Joint angles and joint places in the frame labels come from a body tracker. 180 is a fully straight joint. If a joint is missing, the tracker was not sure, so judge it by eye. Trust the image when they disagree. Never quote an angle, a place, a speed or a distance.",
+    "- Left or right: decide it before you write. L and R in the labels are the athlete's own left and right. Without them, use the chest and face: seen from behind, their left is on the left of the image; facing the camera, it is on the right. Then follow that same leg or arm through the frames, because legs cross. If you cannot tell which side it is, name the job instead, like 'your kicking leg' or 'your front arm'.",
     "- Ignore body shape, clothing, background and video quality.",
     "",
     "FIXES",
@@ -730,8 +731,8 @@ async function handle(request, body) {
     "- fix: one cue the athlete can feel and use on the next try. Good: 'Land with your knee soft, like stepping onto thin ice.' Bad: 'Improve your knee bend.'",
     "- drill: one simple, safe drill for exactly this fault, with reps or time.",
     "- criterion: the technique principle you judged against, in a few words.",
-    "- bodyPart: the joint or region, using the athlete's own left and right. When the athlete faces the camera, their left is on the right side of the image.",
-    "- box_2d: a tight box around only that body part in the chosen frame, as [ymin, xmin, ymax, xmax] on a 0-1000 scale. Use null if you cannot place it.",
+    "- bodyPart: the exact place where the fault is, as small as possible. For a knee that is too straight that is the knee, not the leg or hips. It must be the same body part and side that issue talks about.",
+    "- box_2d: a tight box around only that body part in the chosen frame, with the fault in the middle, as [ymin, xmin, ymax, xmax] on a 0-1000 scale. Not the whole limb and not the whole athlete. Use null if you cannot place it.",
     "",
     "RUBRIC, 0 to 100 for each of setup, execution, control and finish, or null when it is not visible. Use the full scale and match your findings:",
     "90-100 elite, only tiny refinements. 75-89 advanced, minor faults. 60-74 solid, one or two clear faults. 40-59 developing, a major fault or several moderate ones. 0-39 beginner, the basic pattern is missing.",
@@ -776,7 +777,7 @@ async function handle(request, body) {
 
       const data = image.slice(image.indexOf(",") + 1);
 
-      const note = typeof frameNotes?.[i] === "string" ? frameNotes[i].slice(0, 300) : "";
+      const note = typeof frameNotes?.[i] === "string" ? frameNotes[i].slice(0, 700) : "";
       parts.push({ text: `Frame ${i + 1} at ${frameTimes[i]} seconds${note ? ". " + note : ""}` + (framesStamped === true ? ` (printed on the image as F${i + 1})` : "") });
       parts.push({
         inlineData: {
@@ -920,16 +921,18 @@ async function handle(request, body) {
     }
   }
 
+  const pair = (name) => ["left_" + name, "right_" + name];
+  const bodyParts = choice("head", "neck", "chest", "upper_back", "lower_back", "torso", "hips",
+    ...["shoulder", "upper_arm", "elbow", "forearm", "wrist", "hand", "hip", "thigh", "knee", "shin", "ankle", "foot"].flatMap(pair),
+    "other");
+
   const fixesSchema = {
     type: "ARRAY",
     minItems: 3,
     maxItems: 5,
     items: object({
       area: text,
-      bodyPart: choice("head", "left_shoulder", "right_shoulder", "left_elbow", "right_elbow",
-        "left_wrist", "right_wrist", "left_hip", "right_hip", "hips", "torso",
-        "left_knee", "right_knee", "left_ankle", "right_ankle",
-        "left_foot", "right_foot", "other"),
+      bodyPart: bodyParts,
       candidateFrames: { type: "ARRAY", items: { type: "INTEGER" } },
       frame: { type: "INTEGER" },
       evidence: text,
@@ -1123,7 +1126,17 @@ async function handle(request, body) {
           b.every((n) => Number.isFinite(n) && n >= 0 && n <= 1000) && b[2] > b[0] && b[3] > b[1];
         f.x = ok ? (b[1] + b[3]) / 2000 : null;
         f.y = ok ? (b[0] + b[2]) / 2000 : null;
+        // The size helps the page draw the circle as big as the body part.
+        f.w = ok ? (b[3] - b[1]) / 1000 : null;
+        f.h = ok ? (b[2] - b[0]) / 1000 : null;
+        return ok;
       };
+
+      const swapSides = (v) => typeof v !== "string" ? v
+        : v.replace(/\b(left|right)(?=[\s-]+(?:and|or)[\s-]+(?:left|right)\b)|\b(left|right)\b/gi, (side) => {
+            const other = side.toLowerCase() === "left" ? "right" : "left";
+            return side[0] === side[0].toUpperCase() ? other[0].toUpperCase() + other.slice(1) : other;
+          });
 
       const prepare = (list) => (Array.isArray(list) ? list : []).filter((f) => {
         if (!f || typeof f !== "object" || !word(f.issue) || !word(f.fix) || !word(f.evidence)) return false;
@@ -1168,6 +1181,7 @@ async function handle(request, body) {
                 items: object({
                   fix: { type: "INTEGER" },
                   frame: { type: "INTEGER" },
+                  bodyPart: bodyParts,
                   seen: text,
                   verdict: choice("confirmed", "unclear", "wrong"),
                   box_2d: box
@@ -1180,11 +1194,12 @@ async function handle(request, body) {
               fixes.map((f, i) => `${i + 1}. [frame ${f.frame}, ${f.bodyPart}] ${f.issue} Evidence given: ${f.evidence}`).join("\n").slice(0, 5000) +
               "\nFor each claim, in this order. " +
               "frame: the given number may be off by one or two, so compare that picture with the ones just before and after it, and give the number printed on the one that shows the claim best. " +
+              "bodyPart: the exact body part where this fault is, with the athlete's own left or right. Work the side out yourself from the picture and the L and R joints in its label, because the claim may have the sides mixed up. " +
               "seen: one sentence of at most 25 words, speaking to the athlete as you, saying what that body part is doing in exactly that picture. Describe only what is visible there. " +
               "verdict: confirmed if that picture shows it and it is a real fault or a useful refinement at that moment. " +
-              "wrong only if the pictures clearly show otherwise, it is the wrong side or body part, or it is correct technique for that phase. " +
+              "If only left and right are mixed up, it is still confirmed. wrong only if the pictures clearly show otherwise, or it is correct technique for that phase. " +
               "unclear if it is hidden, blurred or the angle cannot show it. " +
-              "box_2d: a tight box around the body part in that picture."
+              "box_2d: a tight box around only that body part in that picture, with the fault in the middle."
             }]
           });
           const verdicts = new Map((Array.isArray(review.checks) ? review.checks : []).map((c) => [c?.fix, c]));
@@ -1195,7 +1210,13 @@ async function handle(request, body) {
             if (check.verdict === "unclear") f.confidence = "low";
             if (check.verdict === "confirmed" && validFrame(check.frame)) {
               const moved = check.frame !== f.frame;
-              const old = { x: f.x, y: f.y };
+              const old = { x: f.x, y: f.y, w: f.w, h: f.h };
+              // Same body part, other side: turn left and right around everywhere in this fix.
+              const turned = String(f.bodyPart).replace(/^(left|right)_/, (_, side) => (side === "left" ? "right_" : "left_"));
+              if (check.bodyPart === turned && turned !== f.bodyPart) {
+                for (const key of ["area", "issue", "evidence", "fix", "drill", "criterion"]) f[key] = swapSides(f[key]);
+              }
+              if (word(check.bodyPart) && check.bodyPart !== "other") f.bodyPart = check.bodyPart;
               f.frame = check.frame;
               // The words under a frame must describe that same frame.
               if (word(check.seen)) f.evidence = check.seen.trim().slice(0, 300);
@@ -1338,6 +1359,46 @@ async function handle(request, body) {
       }
       parsed.fixes = [...solid, ...unsure];
 
+      // Place the circles. Each fix gets its own single picture, which is much easier than finding a spot in 12 at once.
+      const circled = parsed.fixes.filter((f) => f.bodyPart !== "other" || f.x !== null);
+      let placed = 0;
+      if (circled.length && timeLeft() > 5000) {
+        try {
+          const answer = await callGemini({
+            model: lite, level: "MEDIUM", ms: Math.min(timeLeft() - 1500, 9000),
+            schema: object({
+              places: {
+                type: "ARRAY",
+                items: object({ item: { type: "INTEGER" }, where: text, visible: { type: "BOOLEAN" }, box_2d: box })
+              }
+            }),
+            contents: [
+              { text: "PLACE THE CIRCLES. Below are " + circled.length + " items. Each has one coaching note and one picture. Find the exact spot in that picture where the athlete should look." },
+              ...circled.flatMap((f, i) => [
+                { text: `Item ${i + 1}. Body part: ${String(f.bodyPart).replace(/_/g, " ")}. Note: ${f.issue} What was seen: ${f.evidence} Picture for item ${i + 1}: ${parts[f.frame * 2 - 1].text}`.slice(0, 1500) },
+                parts[f.frame * 2]
+              ]),
+              { text:
+                "For each item, in order. where: find the athlete, then follow the body to that part, and say in at most 15 words what is right next to it. " +
+                "Joint places in the label come from a tracker and can be a little off, so look for yourself. " +
+                "visible: false if that part is hidden, cut off or too blurred to find. " +
+                "box_2d: a tight box around only that body part, centered on the spot the note is about, as [ymin, xmin, ymax, xmax] on a 0-1000 scale of that item's own picture. For a knee, box the knee and not the leg."
+              }
+            ]
+          });
+          for (const p of Array.isArray(answer.places) ? answer.places : []) {
+            const f = circled[p?.item - 1];
+            if (!f || f.alt || p.visible === false) continue;
+            const first = { x: f.x, y: f.y, w: f.w, h: f.h };
+            // Keep the first place as a second opinion. The page compares both with the body tracker.
+            if (placeBox(f, p.box_2d)) { placed++; if (first.x !== null) f.alt = first; }
+            else Object.assign(f, first);
+          }
+        } catch (error) {
+          console.warn("Circle placing skipped:", error.message);
+        }
+      }
+
       console.info("[AthleScan fix audit]", JSON.stringify({
         model: used,
         view: parsed.cameraView,
@@ -1346,6 +1407,7 @@ async function handle(request, body) {
         phases: Array.isArray(parsed.phases) ? parsed.phases.length : 0,
         solid: solid.length,
         unsure: unsure.length,
+        placed,
         circles: parsed.fixes.filter((f) => f.x !== null).length,
         reviewed: (Array.isArray(parsed.componentReview) ? parsed.componentReview : [])
           .map((c) => `${c?.component}: ${c?.status}`),
@@ -1362,7 +1424,8 @@ async function handle(request, body) {
         p_reservation_id: reservationId,
         p_user_id: userId,
         p_sport: sport,
-        p_result: parsed
+        // alt is only for drawing the circle, so it is not saved.
+        p_result: { ...parsed, fixes: parsed.fixes.map(({ alt, ...fix }) => fix) }
       };
 
       finalizationStarted = true;
