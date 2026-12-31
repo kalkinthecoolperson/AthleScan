@@ -1581,8 +1581,9 @@ async function mkPlan(btn){var L=window.LAST,pc=$("plan");
 btn.disabled=true;btn.textContent="Building your session…";pc.textContent="";
 try{var fixes=(L.r.fixes||[]).filter(function(x){return x&&x.area&&x.issue}).slice(0,5);
 if(!fixes.length)throw new Error("There are no fixes to build a plan from. Try another clip.");
-var ask=async function(){var data=await apiTask({task:"plan",minutes:SESSION,prompt:wkPrompt(L,fixes)});return buildWorkouts(data.result,fixes)},r;
-try{r=await ask()}catch(e){if(!(e&&e.cutOff)&&!/incomplete/.test(e&&e.message||""))throw e;r=await ask()}
+var ask=async function(){var data=await apiTask({task:"plan",keepAlive:true,minutes:SESSION,prompt:wkPrompt(L,fixes)});return buildWorkouts(data.result,fixes)},r;
+// Busy, cut off or incomplete: try once more by itself before showing an error.
+try{r=await ask()}catch(e){if(!(e&&e.cutOff)&&!/incomplete|high demand|could not finish/i.test(e&&e.message||""))throw e;btn.textContent="Still building, almost there…";r=await ask()}
 if(window.LAST!==L||!pc.isConnected)return;
 var c=wkCard(r,L);pc.appendChild(c);c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});btn.textContent="Build a new session"}
 catch(e){pc.appendChild(el("p","note",cleanErr((e&&e.message)||"Couldn’t build a plan. Try again.")));btn.textContent="Build my 1 hour session"}
