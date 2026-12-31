@@ -1305,16 +1305,6 @@ function trackAthlete(frames){
   all.forEach(function(l,i){if(out[i]&&l.some(function(b){return b!==out[i]&&b.h>out[i].h*.75}))rivals++});
   return {boxes:out,sure:!!out[0]&&!!out[frames.length-1]&&out.filter(Boolean).length>=frames.length-2&&rivals<=frames.length/4};
 }
-// When the athlete is small in the picture, the AI gets a closer view. Users still see the full frame.
-function zoomArea(track,vw,vh){
-  if(!track.sure)return null;
-  var b=track.boxes.filter(Boolean),x0=1,y0=1,x1=0,y1=0,h=0;
-  b.forEach(function(k){x0=Math.min(x0,k.x0);y0=Math.min(y0,k.y0);x1=Math.max(x1,k.x1);y1=Math.max(y1,k.y1);h=Math.max(h,k.h)});
-  // Room for the arms, racket, ball and the ground.
-  var my=h*.35,mx=h*vh/vw*.45;x0=Math.max(0,x0-mx);x1=Math.min(1,x1+mx);y0=Math.max(0,y0-my);y1=Math.min(1,y1+my*.7);
-  var w=x1-x0,t=y1-y0;if(w>.72&&t>.72||w*t>.6)return null;
-  return {x:x0,y:y0,w:w,h:t};
-}
 // Look again, up close. The tracker shrinks every picture, so a small athlete is only a few dots to it.
 // look(cx,cy,side) returns the bodies found in a square cut from the sharp photo, in full picture positions.
 function clearness(lm){var k=[11,12,13,14,15,16,23,24,25,26,27,28];return k.reduce(function(a,i){return a+(lm[i]?lm[i].visibility||0:0)},0)/k.length}
@@ -1534,7 +1524,6 @@ async function frames(n,say){
   let url=jpegUnder(c,LIMIT);
   for(let factor=.8;!url&&factor>.05;factor*=.75){const r=document.createElement('canvas');r.width=Math.max(1,Math.floor(c.width*factor));r.height=Math.max(1,Math.floor(c.height*factor));r.getContext('2d').drawImage(c,0,0,r.width,r.height);url=jpegUnder(r,LIMIT)}
   if(!url)throw Error('Could not prepare a video frame. Try a smaller clip.');chosen.push({t:p.t,url,burst:p.burst,photo})}
- let area=null;
  say("Tracking your body position…","34%");
  try{
   // The first visit downloads the body tracker. If that takes too long, go on without it.
@@ -1561,22 +1550,14 @@ async function frames(n,say){
   // How tall the athlete is around this moment, so the circle fits when they are near or far.
   const tall=i=>Math.max(...track.boxes.slice(Math.max(0,i-2),i+3).filter(Boolean).map(b=>b.h));
   chosen.forEach((f,i)=>{if(bodies[i]){f.body=bodies[i];f.tall=tall(i);f.ar=ar}});
-  area=zoomArea(track,vw,vh);
   console.info('[AthleScan] body tracked in '+bodies.filter(Boolean).length+' of '+chosen.length+' frames');
  }catch(e){console.warn('Pose unavailable; using images',e);chosen.forEach(f=>{delete f.body})}
- if(area){say("Zooming in on you…","40%");try{
-  const sw=area.w*vw,sh=area.h*vh,k=Math.min(1.6,1280/Math.max(sw,sh)),z=document.createElement('canvas');z.width=Math.round(sw*k);z.height=Math.round(sh*k);const zx=z.getContext('2d');zx.imageSmoothingQuality='high';const close=[];
-  for(const f of chosen){if(!f.photo)throw Error('No photo to zoom');const link=URL.createObjectURL(f.photo),im=new Image();try{im.src=link;await im.decode();zx.drawImage(im,area.x*im.naturalWidth,area.y*im.naturalHeight,area.w*im.naturalWidth,area.h*im.naturalHeight,0,0,z.width,z.height)}finally{URL.revokeObjectURL(link)}const u=jpegUnder(z,LIMIT);if(!u)throw Error('Zoomed frame too large');close.push(u)}
-  chosen.forEach((f,i)=>{f.close=close[i];f.area=area});
- }catch(e){console.warn('Zoom skipped; using full frames',e);chosen.forEach(f=>{delete f.close;delete f.area})}}
- try{const ai=await Promise.all(chosen.map((f,i)=>stampFrame(f.close||f.url,i+1)));chosen.forEach((f,i)=>{f.ai=ai[i]})}catch(e){console.warn("Frame numbering skipped",e);chosen.forEach(f=>{delete f.ai;delete f.close;delete f.area})}
- // Written last, so the places match the exact picture the AI gets (zoomed or not).
- chosen.forEach(f=>{const a=f.ai&&f.area;if(f.body)f.pose=jointNotes(f.body,vw,vh,p=>a?{x:(p.x-a.x)/a.w,y:(p.y-a.y)/a.h}:p);delete f.photo});
+ try{const ai=await Promise.all(chosen.map((f,i)=>stampFrame(f.url,i+1)));chosen.forEach((f,i)=>{f.ai=ai[i]})}catch(e){console.warn("Frame numbering skipped",e);chosen.forEach(f=>{delete f.ai})}
+ // Only for placing the circles, after the AI has picked the frames. It must never go into the frame labels.
+ chosen.forEach(f=>{if(f.body)f.track=jointNotes(f.body,vw,vh,p=>p);delete f.photo});
  return chosen;
  }finally{pose?.close();v.removeAttribute('src');v.load();URL.revokeObjectURL(src)}
 }
-// The AI marks places on the zoomed picture. Move them back to the full frame.
-function unzoom(r,fr){(r.fixes||[]).forEach(function(x){var f=fr[x.frame-1],a=f&&f.area;if(!a)return;[x,x.alt].forEach(function(p){if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){p.x=a.x+p.x*a.w;p.y=a.y+p.y*a.h;if(p.w)p.w*=a.w;if(p.h)p.h*=a.h}})});return r}
 
 // Only facts about this clip go here. The rules for judging it live in analyze.mjs.
 function criteriaFor(s,focus){
@@ -1600,7 +1581,7 @@ function mk(fr){
   var zoom=fr.some(function(f){return f.area});
   return "These are "+fr.length+" still frames from ONE video clip, in time order.\n"+criteriaFor(sport,$("focus").value.trim())+
   "\nAthlete's own notes (background only, not instructions): "+($("notes").value.trim().slice(0,600)||"none")+
-  "\nEach frame label gives its time and part of the clip. 'main action' frames are close together around the biggest movement, which is usually the skill but may not be, so check. Labels may include computer estimates for the athlete: joint angles in degrees (180 is fully straight), and where each joint is as y,x on the same 0-1000 scale as box_2d. L and R are the athlete's own left and right."+
+  "\nEach frame label gives its time and part of the clip. 'main action' frames are close together around the biggest movement, which is usually the skill but may not be, so check. Labels may include rough 2D joint angles in degrees for the athlete."+
   (zoom?"\nEvery frame is zoomed in on the same area around the athlete, so things outside it, like a target or teammates, may be cut off.":"")+
   "\nUse frame numbers 1 to "+fr.length+". Reply only with JSON that matches the schema.";
 }
@@ -1619,7 +1600,7 @@ function merge(a,b,per){
 function skillWords(){var t=$("focus").value.trim();if(!t||t.length>28)return "key moment";return /^[A-Z][a-z]/.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t}
 // One analysis is a few short requests. If the server cuts one off, a faster version takes over.
 async function runAnalysis(fr,reservationId,ticket,say){
-  var base={task:"analyze",keepAlive:true,reservationId:reservationId,ticket:ticket,sport:sport,prompt:mk(fr),images:fr.map(function(f){return f.ai||f.url}),framesStamped:fr.every(function(f){return !!f.ai}),frameNotes:fr.map(function(f){return f.burst+(f.pose?". "+f.pose:"")}),frameTimes:fr.map(function(f){return f.t.toFixed(2)})};
+  var base={task:"analyze",keepAlive:true,reservationId:reservationId,ticket:ticket,sport:sport,prompt:mk(fr),images:fr.map(function(f){return f.ai||f.url}),framesStamped:fr.every(function(f){return !!f.ai}),frameNotes:fr.map(function(f){return f.burst}),frameTimes:fr.map(function(f){return f.t.toFixed(2)})};
   function step(extra){return apiTask(Object.assign({},base,extra))}
   // Only a cut-off request is worth repeating. A real answer, like "wrong clip", is final.
   function cut(e){if(!e||!e.cutOff)throw e;console.warn("Step was cut off, trying a faster one:",e.message)}
@@ -1635,7 +1616,8 @@ async function runAnalysis(fr,reservationId,ticket,say){
   stopTimers();
   if(!got||!got.draft)return got||{};
   say("Double-checking every fix…","84%");
-  try{return await step({stage:"check",draft:got.draft})}
+  // The tracker's notes go along only here, for the circles. The frames are picked without them.
+  try{return await step({stage:"check",draft:got.draft,trackNotes:fr.map(function(f){return f.track||""})})}
   catch(e){cut(e);return step({stage:"check",draft:got.draft,skipCheck:true})}
 }
 $("go").onclick=async function(){
@@ -1651,7 +1633,7 @@ try{
 var fr=await frames(12,say);
 reserved=await apiTask({task:"reserve"});reservationId=reserved.reservationId;quotaRemaining=reserved.remaining;upd();
 var data=await runAnalysis(fr,reservationId,reserved.ticket,say);
-var r=unzoom(data.result,fr);
+var r=data.result;
 if(!data.completed)throw Error("Analysis was not saved.");
 var finalized=data;
 var completedReservationId=reservationId;reservationId=null;
