@@ -1098,6 +1098,13 @@ html body .account-panel .age-note{margin-top:10px!important}
 html body .v #dash-lock .age-note{margin:12px auto 0!important}
 html body .tr-headtext .age-note{text-align:inherit}
 #account-signin.hide+.age-note{display:none}
+/* The top bar stays at the top on phones too. "hidden" on the page itself stops it from sticking, "clip" does not. */
+@media(max-width:760px){
+@supports(overflow:clip){html,html body{overflow-x:clip}}
+html{scroll-padding-top:128px}
+}
+@media(max-width:360px){html body .top .tabs{flex-wrap:nowrap;gap:0;padding:0;margin:0;overflow:visible}html body .top .tabs button{font-size:13px;padding-left:7px;padding-right:7px}}
+@media(max-width:760px){html body main>.top,html body main:has(#v-home:not(.hide))>.top{background:linear-gradient(#14080af5,#0a0204f7)}}
 </style>
 </head>
 <body>
